@@ -66,6 +66,7 @@ Firebase web config values may be public. Never commit service-account credentia
 | `pnpm typecheck` | Run TypeScript project references check |
 | `pnpm test` | Run unit/component tests with Vitest |
 | `pnpm test:watch` | Run Vitest in watch mode |
+| `pnpm test:rules` | Run Firestore Security Rules tests against emulators |
 | `pnpm test:e2e` | Run Playwright end-to-end tests |
 | `pnpm format` | Format sources with Prettier |
 | `pnpm emulators` | Start Firebase Auth + Firestore emulators |
@@ -87,6 +88,14 @@ Default emulator ports:
 
 With `VITE_USE_FIREBASE_EMULATORS=true` in `.env.local`, the app connects to Auth and Firestore emulators.
 
+### Creating family accounts (MVP)
+
+For the first release, create accounts manually:
+
+1. Create an email/password user in Firebase Authentication (or the Auth emulator).
+2. Create a matching `members/{uid}` document with `displayName`, `email`, `role` (`admin` or `member`), `active`, `createdAt`, and `updatedAt`.
+3. Sign in through the app. Inactive or missing member profiles are blocked before the calendar loads.
+
 ## Project layout
 
 ```text
@@ -104,7 +113,8 @@ e2e/               # Playwright tests
 
 - **Phase 0** — Repository and tooling: complete
 - **Phase 1** — Design foundation and application shell: complete
-- **Phase 2+** — Authentication, calendar, events: not started
+- **Phase 2** — Authentication and members: complete
+- **Phase 3+** — Calendar, events, coverage: not started
 
 See `PLAN.md` for the full roadmap.
 

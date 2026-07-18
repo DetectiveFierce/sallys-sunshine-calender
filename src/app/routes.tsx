@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { AuthenticatedRoute } from '@/app/AuthenticatedRoute'
 import { AppShell } from '@/app/layout/AppShell'
 import { CalendarHomePage } from '@/features/calendar/CalendarHomePage'
+import { SignOutButton } from '@/features/auth/SignOutButton'
 
 /**
- * Application routes. Auth guards are added in Phase 2.
+ * Application routes. Calendar routes require an active family member profile.
  */
 export function AppRoutes() {
   return (
@@ -11,9 +13,11 @@ export function AppRoutes() {
       <Route
         path="/"
         element={
-          <AppShell>
-            <CalendarHomePage />
-          </AppShell>
+          <AuthenticatedRoute>
+            <AppShell headerActions={<SignOutButton />}>
+              <CalendarHomePage />
+            </AppShell>
+          </AuthenticatedRoute>
         }
       />
       <Route path="*" element={<Navigate to="/" replace />} />
