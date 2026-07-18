@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Placeholder rules for Phase 0 tooling.
+    // Real authorization is implemented in Phase 2 (members) and Phase 5+ (events).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
