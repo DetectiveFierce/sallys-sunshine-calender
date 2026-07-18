@@ -102,7 +102,11 @@ e2e/               # Playwright tests
 
 ## Implementation status
 
-Phase 0 (repository and tooling) is in progress. See `PLAN.md` for the full roadmap.
+- **Phase 0** — Repository and tooling: complete
+- **Phase 1** — Design foundation and application shell: complete
+- **Phase 2+** — Authentication, calendar, events: not started
+
+See `PLAN.md` for the full roadmap.
 
 ## License
 

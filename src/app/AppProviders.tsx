@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
+import { BrowserRouter } from 'react-router-dom'
 
 type AppProvidersProps = {
   children: ReactNode
 }
 
 /**
- * Shared application providers (auth, router, etc.) will be composed here.
- * Phase 0 keeps this as a simple pass-through shell.
+ * Shared application providers. Auth and member context join here in Phase 2.
  */
 export function AppProviders({ children }: AppProvidersProps) {
-  return <>{children}</>
+  return <BrowserRouter>{children}</BrowserRouter>
 }
