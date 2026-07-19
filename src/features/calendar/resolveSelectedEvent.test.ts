@@ -12,6 +12,7 @@ function event(id: string, title: string): CalendarEvent {
     startAt: zonedDateTimeToUtc(2026, 4, 15, 9, 0, 0),
     endAt: zonedDateTimeToUtc(2026, 4, 15, 10, 0, 0),
     assignedMemberId: 'm1',
+    attendeeNames: [],
     appointmentDetails: null,
     notes: '',
     coverage: {

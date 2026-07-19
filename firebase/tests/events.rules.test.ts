@@ -46,6 +46,7 @@ function eventData(overrides: Record<string, unknown> = {}) {
     startAt: FIXED_START,
     endAt: FIXED_END,
     assignedMemberId: MEMBER_UID,
+    attendeeNames: ['Aidan'],
     appointmentDetails: null,
     notes: 'private',
     coverage: null,

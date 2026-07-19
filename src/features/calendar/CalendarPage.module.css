@@ -30,32 +30,12 @@
 
 @media (min-width: 768px) {
   .week {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: var(--space-2);
+    display: block;
   }
 
   .day {
     display: none;
   }
-}
-
-.dayColumn {
-  min-width: 0;
-}
-
-.dayHeader {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  margin: 0 0 var(--space-2);
-  padding: var(--space-2);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  text-align: center;
 }
 
 .mobileNav {

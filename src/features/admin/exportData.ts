@@ -37,6 +37,7 @@ function serializeEvent(event: CalendarEvent) {
     startAt: event.startAt.toISOString(),
     endAt: event.endAt.toISOString(),
     assignedMemberId: event.assignedMemberId,
+    attendeeNames: event.attendeeNames,
     appointmentDetails: event.appointmentDetails,
     notes: event.notes,
     coverage: event.coverage

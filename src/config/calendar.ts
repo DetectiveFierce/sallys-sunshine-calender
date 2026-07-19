@@ -13,10 +13,10 @@ export const HOURS_IN_DAY = 24
 export const TIME_INCREMENT_MINUTES = 15
 
 /**
- * Initial scroll target near the start of the daytime zones.
- * The plan targets approximately 8:30 a.m. while keeping all hours accessible.
+ * Initial scroll target: 9:00 a.m. sits at the top of the timeline viewport.
+ * Earlier hours remain available by scrolling up.
  */
-export const INITIAL_SCROLL_HOUR = 8.5
+export const INITIAL_SCROLL_HOUR = 9
 
 /**
  * Visual daytime zones only — not scheduling restrictions.

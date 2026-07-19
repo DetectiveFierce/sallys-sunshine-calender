@@ -11,6 +11,7 @@ const event: CalendarEvent = {
   startAt: zonedDateTimeToUtc(2026, 4, 12, 17, 0, 0), // Sunday
   endAt: zonedDateTimeToUtc(2026, 4, 12, 19, 0, 0),
   assignedMemberId: 'm1',
+  attendeeNames: ['Aidan', 'Jim'],
   appointmentDetails: null,
   notes: 'bring salad',
   coverage: null,

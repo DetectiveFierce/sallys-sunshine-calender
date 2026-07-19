@@ -20,9 +20,9 @@ describe('calendar layout', () => {
     expect(rect.heightFraction).toBeCloseTo(1 / 24, 5)
   })
 
-  it('scrolls initially near 8:30 a.m.', () => {
+  it('scrolls initially so 9:00 a.m. is at the top', () => {
     const dayHeight = 2400
-    expect(initialScrollOffsetPx(dayHeight)).toBeCloseTo((8.5 / 24) * dayHeight, 5)
+    expect(initialScrollOffsetPx(dayHeight)).toBeCloseTo((9 / 24) * dayHeight, 5)
   })
 
   it('exposes three daytime visual zones with expected hours', () => {

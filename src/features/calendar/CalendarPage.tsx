@@ -35,6 +35,7 @@ import { CoverageBanner } from './CoverageBanner'
 import { DayTimeline } from './DayTimeline'
 import { resolveSelectedEvent } from './resolveSelectedEvent'
 import { useCalendarEvents, useOpenCoverageEvents } from './useCalendarEvents'
+import { WeekTimeline } from './WeekTimeline'
 import styles from './CalendarPage.module.css'
 
 type EditorMode =
@@ -321,26 +322,19 @@ export function CalendarPage() {
             />
           </div>
 
-          <div className={styles.week} data-testid="desktop-week-view">
-            {week.days.map((d) => (
-              <div key={d.dateKey} className={styles.dayColumn}>
-                <h2 className={styles.dayHeader}>{formatZonedDayHeading(d.start)}</h2>
-                <DayTimeline
-                  dayStart={d.start}
-                  dayEnd={d.end}
-                  events={events.filter((event) => event.startAt < d.end && event.endAt > d.start)}
-                  memberNames={names}
-                  onSelectEvent={(eventId) => setDetail({ kind: 'open', eventId })}
-                  onSelectSlot={(start) =>
-                    setEditor({
-                      kind: 'create',
-                      defaults: defaultFormValues({ startAt: start, assignedMemberId: member.id }),
-                    })
-                  }
-                  scrollOnMount={d.dateKey === day.dateKey}
-                />
-              </div>
-            ))}
+          <div className={styles.week}>
+            <WeekTimeline
+              days={week.days}
+              events={events}
+              memberNames={names}
+              onSelectEvent={(eventId) => setDetail({ kind: 'open', eventId })}
+              onSelectSlot={(start) =>
+                setEditor({
+                  kind: 'create',
+                  defaults: defaultFormValues({ startAt: start, assignedMemberId: member.id }),
+                })
+              }
+            />
           </div>
         </>
       ) : null}

@@ -5,6 +5,7 @@ import type {
   SnapshotOptions,
   Timestamp,
 } from 'firebase/firestore'
+import { sanitizeAttendeeNames } from '@/config/familyRoster'
 import type { CalendarEvent, CoverageStatus, EventStatus, EventType } from './event'
 import { calendarEventSchema } from './eventSchema'
 
@@ -30,6 +31,14 @@ function optionalDate(value: unknown, field: string): Date | null {
   return toDate(value, field)
 }
 
+function readAttendeeNames(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+  const names = value.filter((item): item is string => typeof item === 'string')
+  return sanitizeAttendeeNames(names)
+}
+
 export const eventConverter: FirestoreDataConverter<CalendarEvent> = {
   toFirestore(event: CalendarEvent): DocumentData {
     return {
@@ -39,6 +48,7 @@ export const eventConverter: FirestoreDataConverter<CalendarEvent> = {
       startAt: event.startAt,
       endAt: event.endAt,
       assignedMemberId: event.assignedMemberId,
+      attendeeNames: sanitizeAttendeeNames(event.attendeeNames),
       appointmentDetails: event.appointmentDetails,
       notes: event.notes,
       coverage: event.coverage
@@ -70,6 +80,7 @@ export const eventConverter: FirestoreDataConverter<CalendarEvent> = {
       startAt: toDate(data.startAt, 'startAt'),
       endAt: toDate(data.endAt, 'endAt'),
       assignedMemberId: (data.assignedMemberId as string | null) ?? null,
+      attendeeNames: readAttendeeNames(data.attendeeNames),
       appointmentDetails: (data.appointmentDetails as CalendarEvent['appointmentDetails']) ?? null,
       notes: (data.notes as string) ?? '',
       coverage: coverageRaw

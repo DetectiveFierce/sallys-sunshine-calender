@@ -1,0 +1,78 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.headerRow {
+  display: grid;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.headerGutter {
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.dayHeader {
+  margin: 0;
+  padding: var(--space-3) var(--space-2);
+  border-right: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dayHeader:last-child {
+  border-right: none;
+}
+
+.scroller {
+  overflow: auto;
+  max-height: min(70vh, 48rem);
+  /* Single shared vertical scrollbar for all day columns */
+}
+
+.body {
+  display: grid;
+  position: relative;
+  min-width: 0;
+}
+
+.hours {
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+
+.hourRow {
+  position: relative;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.hourLabel {
+  position: absolute;
+  top: 0;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.hourRow:first-child .hourLabel {
+  transform: none;
+  top: 0.25rem;
+}

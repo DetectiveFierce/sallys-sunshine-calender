@@ -12,6 +12,7 @@ const event: CalendarEvent = {
   startAt: zonedDateTimeToUtc(2026, 4, 15, 9, 0, 0),
   endAt: zonedDateTimeToUtc(2026, 4, 15, 10, 0, 0),
   assignedMemberId: 'm1',
+  attendeeNames: ['Aidan', 'Jim'],
   appointmentDetails: { providerName: 'Dr. Lee', visitType: 'Cleaning' },
   notes: 'Bring insurance card',
   coverage: null,
@@ -55,6 +56,8 @@ describe('EventDetails', () => {
     )
 
     expect(screen.getByTestId('event-notes')).toHaveTextContent(/bring insurance card/i)
+    expect(screen.getByTestId('event-attendees')).toHaveTextContent(/aidan/i)
+    expect(screen.getByTestId('event-attendees')).toHaveTextContent(/jim/i)
     expect(screen.getByText(/dr\. lee/i)).toBeInTheDocument()
   })
 })

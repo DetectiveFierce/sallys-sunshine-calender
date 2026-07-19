@@ -13,6 +13,7 @@ import {
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore'
+import { sanitizeAttendeeNames } from '@/config/familyRoster'
 import { addZonedDays, getZonedParts } from '@/shared/dates'
 import type { CalendarEvent } from './event'
 import { eventConverter } from './eventConverter'
@@ -113,6 +114,7 @@ export async function createEvent(
     startAt: values.startAt,
     endAt: values.endAt,
     assignedMemberId: values.assignedMemberId,
+    attendeeNames: sanitizeAttendeeNames(values.attendeeNames),
     appointmentDetails: formToAppointmentDetails(values),
     notes: values.notes,
     coverage: null,
@@ -140,6 +142,7 @@ export async function updateEvent(
     startAt: values.startAt,
     endAt: values.endAt,
     assignedMemberId: values.assignedMemberId,
+    attendeeNames: sanitizeAttendeeNames(values.attendeeNames),
     appointmentDetails: formToAppointmentDetails(values),
     notes: values.notes,
     coverage: existing.coverage,
@@ -295,6 +298,7 @@ export function buildDuplicateFormValues(event: CalendarEvent): EventFormValues 
     startAt: event.startAt,
     endAt: event.endAt,
     assignedMemberId: event.assignedMemberId,
+    attendeeNames: [...event.attendeeNames],
     providerName: event.appointmentDetails?.providerName ?? '',
     visitType: event.appointmentDetails?.visitType ?? '',
     notes: event.notes,

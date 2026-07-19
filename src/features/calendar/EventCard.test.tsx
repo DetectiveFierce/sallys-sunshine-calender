@@ -12,6 +12,7 @@ const event: CalendarEvent = {
   startAt: zonedDateTimeToUtc(2026, 4, 15, 9, 0, 0),
   endAt: zonedDateTimeToUtc(2026, 4, 15, 10, 0, 0),
   assignedMemberId: 'm1',
+  attendeeNames: ['Aidan', 'Jim'],
   appointmentDetails: null,
   notes: 'Secret medical detail',
   coverage: null,
@@ -23,7 +24,7 @@ const event: CalendarEvent = {
 }
 
 describe('EventCard', () => {
-  it('shows type, time, and assignee but never notes', () => {
+  it('shows type, time, and attendees but never notes', () => {
     render(
       <EventCard
         event={event}
@@ -33,7 +34,7 @@ describe('EventCard', () => {
     )
 
     expect(screen.getByText(/morning visit/i)).toBeInTheDocument()
-    expect(screen.getByText(/aunt sally/i)).toBeInTheDocument()
+    expect(screen.getByText(/aidan, jim/i)).toBeInTheDocument()
     expect(screen.queryByText(/secret medical detail/i)).not.toBeInTheDocument()
   })
 

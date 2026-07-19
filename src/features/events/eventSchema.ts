@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { TIME_INCREMENT_MINUTES } from '@/config/calendar'
+import { getFamilyRoster, sanitizeAttendeeNames } from '@/config/familyRoster'
 import { getZonedParts } from '@/shared/dates'
 
 export const eventTypeSchema = z.enum([
@@ -76,6 +77,7 @@ export const calendarEventSchema = z
     startAt: z.date(),
     endAt: z.date(),
     assignedMemberId: z.string().min(1).nullable(),
+    attendeeNames: z.array(z.string().min(1).max(80)).max(50),
     appointmentDetails: appointmentDetailsSchema.nullable(),
     notes: z.string().max(4000),
     coverage: eventCoverageSchema.nullable(),
@@ -86,6 +88,17 @@ export const calendarEventSchema = z
     updatedAt: z.date(),
   })
   .superRefine((event, ctx) => {
+    const allowed = new Set(getFamilyRoster())
+    for (const name of event.attendeeNames) {
+      if (!allowed.has(name)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `"${name}" is not on the family list.`,
+          path: ['attendeeNames'],
+        })
+        break
+      }
+    }
     if (event.endAt.getTime() <= event.startAt.getTime()) {
       ctx.addIssue({
         code: 'custom',
@@ -140,11 +153,20 @@ export const eventFormSchema = z
     startAt: z.date(),
     endAt: z.date(),
     assignedMemberId: z.string().nullable(),
+    attendeeNames: z.array(z.string().min(1).max(80)).max(50),
     providerName: z.string().trim().max(120),
     visitType: z.string().trim().max(120),
     notes: z.string().max(4000),
   })
   .superRefine((form, ctx) => {
+    const cleaned = sanitizeAttendeeNames(form.attendeeNames)
+    if (cleaned.length !== form.attendeeNames.length) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Choose people from the family list only.',
+        path: ['attendeeNames'],
+      })
+    }
     if (form.endAt.getTime() <= form.startAt.getTime()) {
       ctx.addIssue({
         code: 'custom',

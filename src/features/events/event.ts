@@ -32,6 +32,8 @@ export type CalendarEvent = {
   startAt: Date
   endAt: Date
   assignedMemberId: string | null
+  /** Family people attending this event (names from the family roster). */
+  attendeeNames: string[]
   appointmentDetails: AppointmentDetails | null
   notes: string
   coverage: EventCoverage | null
@@ -40,6 +42,17 @@ export type CalendarEvent = {
   lastUpdatedBy: string
   createdAt: Date
   updatedAt: Date
+}
+
+export function formatAttendeeSummary(names: string[], maxVisible = 3): string {
+  if (names.length === 0) {
+    return 'No one listed'
+  }
+  if (names.length <= maxVisible) {
+    return names.join(', ')
+  }
+  const visible = names.slice(0, maxVisible).join(', ')
+  return `${visible} +${names.length - maxVisible}`
 }
 
 export const EVENT_TYPES: EventType[] = [

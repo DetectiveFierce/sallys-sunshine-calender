@@ -57,32 +57,40 @@ export function EventDetails({
 
   return (
     <div className={styles.root}>
+      <header className={styles.hero}>
+        <p className={styles.type}>{eventTypeLabel(event.type)}</p>
+        <h3 className={styles.title}>{displayEventTitle(event)}</h3>
+        <p className={styles.when}>
+          {formatZonedDayHeading(event.startAt)} · {formatZonedTime(event.startAt)} –{' '}
+          {formatZonedTime(event.endAt)}
+        </p>
+      </header>
+
       <dl className={styles.list}>
         <div>
-          <dt>Type</dt>
-          <dd>{eventTypeLabel(event.type)}</dd>
-        </div>
-        <div>
-          <dt>Title</dt>
-          <dd>{displayEventTitle(event)}</dd>
-        </div>
-        <div>
-          <dt>When</dt>
-          <dd>
-            {formatZonedDayHeading(event.startAt)} · {formatZonedTime(event.startAt)} –{' '}
-            {formatZonedTime(event.endAt)}
+          <dt>Who is going</dt>
+          <dd data-testid="event-attendees">
+            {event.attendeeNames.length > 0 ? (
+              <ul className={styles.attendeeList}>
+                {event.attendeeNames.map((person) => (
+                  <li key={person} className={styles.attendeeChip}>
+                    {person}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span className={styles.muted}>No one listed yet</span>
+            )}
           </dd>
         </div>
-        <div>
-          <dt>Responsible</dt>
-          <dd>{name(event.assignedMemberId)}</dd>
-        </div>
+
         {event.location ? (
           <div>
             <dt>Location</dt>
             <dd>{event.location}</dd>
           </div>
         ) : null}
+
         {event.appointmentDetails ? (
           <>
             <div>
@@ -95,12 +103,14 @@ export function EventDetails({
             </div>
           </>
         ) : null}
+
         {event.notes ? (
           <div>
             <dt>Notes</dt>
             <dd data-testid="event-notes">{event.notes}</dd>
           </div>
         ) : null}
+
         {event.coverage ? (
           <div>
             <dt>Coverage</dt>

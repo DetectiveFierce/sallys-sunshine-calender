@@ -118,6 +118,7 @@ service cloud.firestore {
           'startAt',
           'endAt',
           'assignedMemberId',
+          'attendeeNames',
           'appointmentDetails',
           'notes',
           'coverage',
@@ -136,6 +137,8 @@ service cloud.firestore {
         && data.endAt is timestamp
         && data.endAt > data.startAt
         && (data.assignedMemberId == null || data.assignedMemberId is string)
+        && data.attendeeNames is list
+        && data.attendeeNames.size() <= 50
         && appointmentDetailsValid(data)
         && data.notes is string
         && data.notes.size() <= 4000

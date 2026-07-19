@@ -5,6 +5,7 @@ import type { EventFormValues } from './eventSchema'
 export function defaultFormValues(options?: {
   startAt?: Date
   assignedMemberId?: string | null
+  attendeeNames?: string[]
 }): EventFormValues {
   const start =
     options?.startAt ??
@@ -22,6 +23,7 @@ export function defaultFormValues(options?: {
     startAt: start,
     endAt: end,
     assignedMemberId: options?.assignedMemberId ?? null,
+    attendeeNames: options?.attendeeNames ?? [],
     providerName: '',
     visitType: '',
     notes: '',

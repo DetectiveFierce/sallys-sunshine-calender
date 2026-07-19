@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { CalendarEvent } from '@/features/events/event'
-import { displayEventTitle, eventTypeLabel } from '@/features/events/event'
+import { displayEventTitle, eventTypeLabel, formatAttendeeSummary } from '@/features/events/event'
 import { formatZonedTime } from '@/shared/dates'
 import { classNames } from '@/shared/styles/classNames'
 import styles from './EventCard.module.css'
@@ -13,10 +13,7 @@ export type EventCardProps = {
 }
 
 export function EventCard({ event, memberNames, style, onSelect }: EventCardProps) {
-  const assignee = event.assignedMemberId
-    ? (memberNames.get(event.assignedMemberId) ?? 'Family member')
-    : 'Unassigned'
-
+  const attendees = formatAttendeeSummary(event.attendeeNames)
   const coverageLabel =
     event.coverage?.status === 'needed'
       ? 'Substitute needed'
@@ -30,14 +27,14 @@ export function EventCard({ event, memberNames, style, onSelect }: EventCardProp
       className={classNames(styles.card, styles[`type_${event.type}`])}
       style={style}
       onClick={() => onSelect(event.id)}
-      aria-label={`${displayEventTitle(event)}, ${formatZonedTime(event.startAt)} to ${formatZonedTime(event.endAt)}, ${assignee}${coverageLabel ? `, ${coverageLabel}` : ''}`}
+      aria-label={`${displayEventTitle(event)}, ${formatZonedTime(event.startAt)} to ${formatZonedTime(event.endAt)}, ${attendees}${coverageLabel ? `, ${coverageLabel}` : ''}`}
     >
       <span className={styles.type}>{eventTypeLabel(event.type)}</span>
       <span className={styles.title}>{displayEventTitle(event)}</span>
       <span className={styles.time}>
         {formatZonedTime(event.startAt)} – {formatZonedTime(event.endAt)}
       </span>
-      <span className={styles.assignee}>{assignee}</span>
+      <span className={styles.attendees}>{attendees}</span>
       {event.type === 'appointment' && event.appointmentDetails ? (
         <span className={styles.provider}>{event.appointmentDetails.providerName}</span>
       ) : null}

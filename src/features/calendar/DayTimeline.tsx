@@ -1,18 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { HOURS_IN_DAY } from '@/config/calendar'
 import type { CalendarEvent } from '@/features/events/event'
-import {
-  daytimeZoneLayouts,
-  getZonedParts,
-  initialScrollOffsetPx,
-  layoutEventsForDay,
-  zonedDateTimeToUtc,
-} from '@/shared/dates'
-import { EventCard } from './EventCard'
+import { initialScrollOffsetPx } from '@/shared/dates'
+import { DayColumnBody } from './DayColumnBody'
+import { DAY_HEIGHT_PX, formatHourLabel, HOUR_HEIGHT_PX } from './timelineLayout'
 import styles from './DayTimeline.module.css'
-
-const HOUR_HEIGHT_PX = 56
-const DAY_HEIGHT_PX = HOURS_IN_DAY * HOUR_HEIGHT_PX
 
 export type DayTimelineProps = {
   dayStart: Date
@@ -24,6 +16,10 @@ export type DayTimelineProps = {
   scrollOnMount?: boolean
 }
 
+/**
+ * Single-day timeline with its own scrollbar (mobile day view).
+ * Defaults to scrolling so 9:00 a.m. is at the top.
+ */
 export function DayTimeline({
   dayStart,
   dayEnd,
@@ -34,15 +30,8 @@ export function DayTimeline({
   scrollOnMount = true,
 }: DayTimelineProps) {
   const scrollerRef = useRef<HTMLDivElement>(null)
-  const positioned = layoutEventsForDay(
-    events.map((event) => ({ id: event.id, startAt: event.startAt, endAt: event.endAt })),
-    dayStart,
-    dayEnd,
-  )
-  const byId = new Map(events.map((event) => [event.id, event]))
-  const zones = daytimeZoneLayouts()
-
   const dayStartMs = dayStart.getTime()
+
   useEffect(() => {
     if (!scrollOnMount || !scrollerRef.current) {
       return
@@ -60,80 +49,15 @@ export function DayTimeline({
             </div>
           ))}
         </div>
-
-        <div className={styles.track}>
-          {zones.map((zone) => (
-            <div
-              key={zone.id}
-              className={styles.zone}
-              style={{
-                top: `${zone.topFraction * 100}%`,
-                height: `${zone.heightFraction * 100}%`,
-              }}
-              data-zone={zone.id}
-              aria-hidden="true"
-            />
-          ))}
-
-          {Array.from({ length: HOURS_IN_DAY }, (_, hour) => (
-            <button
-              key={hour}
-              type="button"
-              className={styles.slot}
-              style={{ top: hour * HOUR_HEIGHT_PX, height: HOUR_HEIGHT_PX }}
-              aria-label={`Add event at ${formatHourLabel(hour)}`}
-              onClick={() => {
-                if (!onSelectSlot) {
-                  return
-                }
-                const parts = getZonedParts(dayStart)
-                const start = zonedDateTimeToUtc(parts.year, parts.month, parts.day, hour, 0, 0)
-                onSelectSlot(start)
-              }}
-            />
-          ))}
-
-          {positioned.map((item) => {
-            const event = byId.get(item.id)
-            if (!event) {
-              return null
-            }
-            const width = 100 / item.columnCount
-            const left = item.column * width
-            return (
-              <div
-                key={item.id}
-                className={styles.eventWrap}
-                style={{
-                  top: `${item.topFraction * 100}%`,
-                  height: `${item.heightFraction * 100}%`,
-                  left: `${left}%`,
-                  width: `${width}%`,
-                }}
-              >
-                <EventCard
-                  event={event}
-                  memberNames={memberNames}
-                  onSelect={onSelectEvent}
-                />
-              </div>
-            )
-          })}
-        </div>
+        <DayColumnBody
+          dayStart={dayStart}
+          dayEnd={dayEnd}
+          events={events}
+          memberNames={memberNames}
+          onSelectEvent={onSelectEvent}
+          onSelectSlot={onSelectSlot}
+        />
       </div>
     </div>
   )
-}
-
-function formatHourLabel(hour: number): string {
-  if (hour === 0) {
-    return '12 a.m.'
-  }
-  if (hour === 12) {
-    return '12 p.m.'
-  }
-  if (hour < 12) {
-    return `${hour} a.m.`
-  }
-  return `${hour - 12} p.m.`
 }
