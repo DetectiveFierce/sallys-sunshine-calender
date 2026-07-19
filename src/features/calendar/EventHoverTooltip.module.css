@@ -1,0 +1,105 @@
+.tooltip {
+  position: fixed;
+  z-index: 80;
+  width: min(18.5rem, calc(100vw - 1rem));
+  max-height: min(70vh, 28rem);
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  pointer-events: none;
+  text-align: left;
+}
+
+.type {
+  margin: 0 0 0.15rem;
+  font-size: 0.65rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.title {
+  margin: 0 0 0.25rem;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+}
+
+.when {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.list > div {
+  margin: 0;
+}
+
+.list dt {
+  margin: 0 0 0.1rem;
+  font-size: 0.65rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.list dd {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  font-style: italic;
+}
+
+.coverageNeeded {
+  color: var(--color-warning);
+  font-weight: var(--font-weight-semibold);
+}
+
+.coverageCovered {
+  color: var(--color-success);
+  font-weight: var(--font-weight-medium);
+}
+
+.type_visit {
+  border-left-color: var(--color-event-visit);
+}
+.type_outing {
+  border-left-color: var(--color-event-outing);
+}
+.type_appointment {
+  border-left-color: var(--color-event-appointment);
+}
+.type_sunday_dinner {
+  border-left-color: var(--color-event-sunday-dinner);
+}
+.type_sunday_cleanup {
+  border-left-color: var(--color-event-sunday-cleanup);
+}
+.type_general {
+  border-left-color: var(--color-event-general);
+}
+
+@media (hover: none) {
+  .tooltip {
+    display: none;
+  }
+}

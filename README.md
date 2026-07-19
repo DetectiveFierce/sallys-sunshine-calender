@@ -179,7 +179,7 @@ e2e/               # Playwright critical-path tests
 Phases 0–8 of `PLAN.md` are implemented for the MVP:
 
 - Shared calendar (desktop week / mobile day), 24-hour timeline, zones, navigation
-- Event CRUD, appointments, notes (details only), soft cancel, duplicate, copy-to-next-Sunday
+- Event CRUD, appointments, notes (details always; cards when space allows), soft cancel, duplicate, copy-to-next-Sunday
 - Coverage request/claim with first-claim-wins transactions and Security Rules
 - Admin JSON export and account/recovery documentation
 

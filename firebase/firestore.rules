@@ -6,23 +6,23 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function memberPath() {
+    function ownMemberPath() {
       return /databases/$(database)/documents/members/$(request.auth.uid);
     }
 
-    function memberDoc() {
-      return get(memberPath());
-    }
-
+    /**
+     * True when the signed-in user has members/{uid} with active == true.
+     * Always guard get() with exists() to avoid evaluation errors.
+     */
     function hasActiveMemberProfile() {
       return isSignedIn()
-        && exists(memberPath())
-        && memberDoc().data.active == true;
+        && exists(ownMemberPath())
+        && get(ownMemberPath()).data.active == true;
     }
 
     function isAdmin() {
       return hasActiveMemberProfile()
-        && memberDoc().data.role == 'admin';
+        && get(ownMemberPath()).data.role == 'admin';
     }
 
     function isValidMemberRole(role) {
@@ -65,15 +65,19 @@ service cloud.firestore {
       return status in ['active', 'cancelled'];
     }
 
+    // Appointment provider/visit type are optional extras, not required fields.
     function appointmentDetailsValid(data) {
       return data.type == 'appointment'
         ? (
-            data.appointmentDetails is map
-            && data.appointmentDetails.keys().hasOnly(['providerName', 'visitType'])
-            && data.appointmentDetails.providerName is string
-            && data.appointmentDetails.providerName.size() > 0
-            && data.appointmentDetails.visitType is string
-            && data.appointmentDetails.visitType.size() > 0
+            data.appointmentDetails == null
+            || (
+              data.appointmentDetails is map
+              && data.appointmentDetails.keys().hasOnly(['providerName', 'visitType'])
+              && data.appointmentDetails.providerName is string
+              && data.appointmentDetails.providerName.size() <= 120
+              && data.appointmentDetails.visitType is string
+              && data.appointmentDetails.visitType.size() <= 120
+            )
           )
         : data.appointmentDetails == null;
     }
@@ -110,6 +114,12 @@ service cloud.firestore {
       );
     }
 
+    function attendeeNamesValid(data) {
+      // Prefer a list of family names; allow missing for older documents.
+      return !('attendeeNames' in data)
+        || (data.attendeeNames is list && data.attendeeNames.size() <= 50);
+    }
+
     function isValidEventShape(data) {
       return data.keys().hasOnly([
           'type',
@@ -130,73 +140,41 @@ service cloud.firestore {
         ])
         && isValidEventType(data.type)
         && data.title is string
-        && data.title.size() > 0
         && data.title.size() <= 120
         && (data.location == null || (data.location is string && data.location.size() <= 200))
         && data.startAt is timestamp
         && data.endAt is timestamp
         && data.endAt > data.startAt
         && (data.assignedMemberId == null || data.assignedMemberId is string)
-        && data.attendeeNames is list
-        && data.attendeeNames.size() <= 50
+        && attendeeNamesValid(data)
         && appointmentDetailsValid(data)
         && data.notes is string
         && data.notes.size() <= 4000
         && coverageValid(data)
         && isValidEventStatus(data.status)
         && data.createdBy is string
+        && data.createdBy.size() > 0
         && data.lastUpdatedBy is string
+        && data.lastUpdatedBy.size() > 0
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
-    function canEditEvent(resource) {
-      return isAdmin()
-        || resource.data.createdBy == request.auth.uid
-        || resource.data.assignedMemberId == request.auth.uid;
-    }
-
-    function isCoverageClaim(resource, request) {
-      return resource.data.coverage != null
-        && resource.data.coverage.status == 'needed'
-        && request.resource.data.coverage != null
-        && request.resource.data.coverage.status == 'covered'
-        && request.resource.data.coverage.originalMemberId == resource.data.coverage.originalMemberId
-        && request.resource.data.coverage.replacementMemberId == request.auth.uid
-        && request.resource.data.assignedMemberId == request.auth.uid
-        && request.auth.uid != resource.data.coverage.originalMemberId
-        && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.type == resource.data.type
-        && request.resource.data.title == resource.data.title
-        && request.resource.data.startAt == resource.data.startAt
-        && request.resource.data.endAt == resource.data.endAt
-        && request.resource.data.status == 'active';
-    }
-
-    function isCoverageRequest(resource, request) {
-      return resource.data.assignedMemberId == request.auth.uid
-        && resource.data.status == 'active'
-        && resource.data.coverage == null
-        && request.resource.data.coverage != null
-        && request.resource.data.coverage.status == 'needed'
-        && request.resource.data.coverage.originalMemberId == request.auth.uid
-        && request.resource.data.coverage.replacementMemberId == null
-        && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.createdAt == resource.data.createdAt;
-    }
-
-    function isCoverageCancel(resource, request) {
-      return resource.data.coverage != null
-        && resource.data.coverage.status == 'needed'
-        && resource.data.coverage.originalMemberId == request.auth.uid
-        && request.resource.data.coverage == null
-        && request.resource.data.createdBy == resource.data.createdBy
+    /** Creation metadata must never change after create. */
+    function preservesCreationMetadata() {
+      return request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt;
     }
 
     match /members/{memberId} {
-      allow read: if hasActiveMemberProfile();
+      // Always allow a signed-in user to read *their own* profile document.
+      // If it is missing, the client receives exists=false (not permission-denied),
+      // so the app can show "no family profile" instead of a rules evaluation error.
+      allow get: if isSignedIn() && request.auth.uid == memberId;
+
+      // Active members may read other family profiles (assignment dropdowns, etc.).
+      allow get: if hasActiveMemberProfile();
+      allow list: if hasActiveMemberProfile();
 
       allow create: if isAdmin()
         && isValidMemberShape(request.resource.data);
@@ -211,6 +189,7 @@ service cloud.firestore {
     match /events/{eventId} {
       allow read: if hasActiveMemberProfile();
 
+      // Any active family member may create every supported event type.
       allow create: if hasActiveMemberProfile()
         && isValidEventShape(request.resource.data)
         && request.resource.data.createdBy == request.auth.uid
@@ -218,29 +197,16 @@ service cloud.firestore {
         && request.resource.data.status == 'active'
         && request.resource.data.coverage == null;
 
+      // Any active family member may edit any event (shared household calendar).
+      // Creation metadata is immutable; lastUpdatedBy must be the actor.
       allow update: if hasActiveMemberProfile()
         && isValidEventShape(request.resource.data)
-        && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.createdAt == resource.data.createdAt
+        && preservesCreationMetadata()
         && request.resource.data.lastUpdatedBy == request.auth.uid
-        && (
-          isAdmin()
-          || canEditEvent(resource)
-          || isCoverageClaim(resource, request)
-          || isCoverageRequest(resource, request)
-          || isCoverageCancel(resource, request)
-          || (
-            resource.data.assignedMemberId == null
-            && request.resource.data.assignedMemberId == request.auth.uid
-            && request.resource.data.coverage == resource.data.coverage
-          )
-        )
-        // Cancelled events cannot open coverage
+        // Cancelled events cannot keep an open coverage request
         && !(request.resource.data.status == 'cancelled'
           && request.resource.data.coverage != null
-          && request.resource.data.coverage.status == 'needed')
-        // Non-admins cannot change createdBy
-        && request.resource.data.createdBy == resource.data.createdBy;
+          && request.resource.data.coverage.status == 'needed');
 
       allow delete: if false;
     }

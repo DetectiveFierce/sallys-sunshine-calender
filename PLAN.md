@@ -20,7 +20,7 @@ This plan defines the first production-ready version of the application. Feature
 - Support detailed appointments without making every event form complicated.
 - Let a person request a substitute when they can no longer attend.
 - Make open substitute requests visible to the whole family.
-- Keep notes available in event details but out of the calendar display.
+- Keep notes available in event details and on calendar cards when space allows.
 - Deliver a mobile experience designed for a phone rather than a compressed desktop calendar.
 - Keep hosting, authentication, storage, and realtime updates within a free managed platform.
 
@@ -105,7 +105,7 @@ The first version is successful when family members can independently:
 | Zone behavior | Visual grouping only |
 | Assignment | Zero or one responsible member |
 | Overlap behavior | Warn for the same person; do not block |
-| Notes | Visible in details, hidden on calendar cards |
+| Notes | Visible in details; on calendar cards when the block is tall enough |
 | Coverage claims | First successful claim wins |
 | Recurrence | Deferred; use duplicate and copy-to-next-Sunday actions |
 | Cancellation | Soft cancellation |
@@ -214,12 +214,12 @@ A calendar card may show:
 - Start and end time
 - Responsible member name or “Unassigned”
 - Appointment provider when enough space is available
+- Notes when the card is tall enough
 - “Substitute needed” status
 - “Covered for [name]” status
 
 A calendar card must not show:
 
-- Notes
 - Long appointment details
 - Internal IDs
 - Audit timestamps
@@ -609,7 +609,7 @@ sallys-sunshine-calendar/
 - Mobile displays one usable day.
 - All hours remain accessible.
 - Events update without a page refresh.
-- Notes do not appear on calendar cards.
+- Notes appear on calendar cards only when the event block is tall enough.
 - Subscriptions are cleaned up when the range changes.
 
 ---
@@ -731,7 +731,7 @@ sallys-sunshine-calendar/
 
 ### Component Test Priorities
 
-- Event cards omit notes
+- Event cards show notes only when tall enough
 - Event details include notes
 - Event type changes update form fields
 - Appointment validation messages
@@ -808,7 +808,7 @@ A separate hosted staging project is optional and not required for the first fam
 
 ### Risk: Notes Reveal Sensitive Information
 
-**Mitigation:** Never render notes on calendar cards. Make it clear that all active family members can read event details. Encourage minimal personal information.
+**Mitigation:** Notes appear on cards only when the event block is tall enough, and all active family members can already read full event details. Encourage minimal personal information.
 
 ### Risk: Two Members Claim the Same Event
 
@@ -865,7 +865,7 @@ The MVP is ready for family use when all of the following are true:
 - [ ] Events can be assigned or unassigned.
 - [ ] Same-person overlaps produce a warning.
 - [ ] Notes can be added to every event type.
-- [ ] Notes do not appear on calendar cards.
+- [ ] Notes appear on calendar cards when the event block is tall enough.
 - [ ] Notes do appear in event details.
 - [ ] Authorized users can edit and cancel events.
 - [ ] Duplicate and copy-to-next-Sunday actions work.

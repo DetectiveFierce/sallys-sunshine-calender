@@ -32,7 +32,7 @@ test('sign in and view the shared calendar', async ({ page }) => {
   await expect(page.getByTestId('mobile-day-view')).toBeAttached()
 })
 
-test('create and edit a normal event; notes hidden on cards', async ({ page }) => {
+test('create and edit a normal event; notes visible in details', async ({ page }) => {
   await signIn(page)
   await openCreateEvent(page)
   const form = page.getByTestId('event-form')
@@ -55,21 +55,17 @@ test('create and edit a normal event; notes hidden on cards', async ({ page }) =
 
   await page.getByRole('button', { name: /^close$/i }).click()
   await expect(page.getByTestId('event-notes')).toHaveCount(0)
-  await expect(page.locator('body')).not.toContainText('Bring sunscreen')
 })
 
-test('create appointment with provider fields', async ({ page }) => {
+test('create appointment without extra required fields', async ({ page }) => {
   await signIn(page)
   await openCreateEvent(page)
   const form = page.getByTestId('event-form')
   await form.getByLabel(/event type/i).selectOption('appointment')
   await form.getByRole('textbox', { name: /title/i }).fill('Dentist')
-  await form.getByRole('textbox', { name: /provider name/i }).fill('Dr. Lee')
-  await form.getByRole('textbox', { name: /type of visit/i }).fill('Cleaning')
   await form.getByRole('button', { name: /create event/i }).click()
   const details = page.getByRole('dialog')
-  await expect(details.getByText(/dr\. lee/i).first()).toBeVisible({ timeout: 15_000 })
-  await expect(details.getByText(/cleaning/i).first()).toBeVisible()
+  await expect(details.getByText(/dentist/i).first()).toBeVisible({ timeout: 15_000 })
 })
 
 test('request a substitute with the shared account', async ({ page }) => {

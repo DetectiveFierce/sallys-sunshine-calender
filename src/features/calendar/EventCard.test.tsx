@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { zonedDateTimeToUtc } from '@/shared/dates'
 import type { CalendarEvent } from '@/features/events/event'
@@ -24,18 +24,62 @@ const event: CalendarEvent = {
 }
 
 describe('EventCard', () => {
-  it('shows type, time, and attendees but never notes', () => {
+  it('shows title, time, and attendees on a tall enough card', () => {
     render(
       <EventCard
         event={event}
         memberNames={new Map([['m1', 'Aunt Sally']])}
+        cardHeightPx={120}
         onSelect={vi.fn()}
       />,
     )
 
     expect(screen.getByText(/morning visit/i)).toBeInTheDocument()
-    expect(screen.getByText(/aidan, jim/i)).toBeInTheDocument()
-    expect(screen.queryByText(/secret medical detail/i)).not.toBeInTheDocument()
+    expect(screen.getByTestId('event-card-attendees')).toHaveTextContent(/aidan, jim/i)
+  })
+
+  it('lists every attendee without a +N truncation', () => {
+    render(
+      <EventCard
+        event={{
+          ...event,
+          attendeeNames: ['Aidan', 'Jim', 'Pat', 'Sam'],
+        }}
+        memberNames={new Map([['m1', 'Aunt Sally']])}
+        cardHeightPx={160}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    const attendees = screen.getByTestId('event-card-attendees')
+    expect(attendees).toHaveTextContent('Aidan, Jim, Pat, Sam')
+    expect(attendees).not.toHaveTextContent(/\+\d/)
+  })
+
+  it('omits notes when the card is too short to fit them without overlapping', () => {
+    render(
+      <EventCard
+        event={event}
+        memberNames={new Map([['m1', 'Aunt Sally']])}
+        cardHeightPx={36}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByTestId('event-card-notes')).not.toBeInTheDocument()
+  })
+
+  it('shows notes when the card is tall enough', () => {
+    render(
+      <EventCard
+        event={event}
+        memberNames={new Map([['m1', 'Aunt Sally']])}
+        cardHeightPx={160}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByTestId('event-card-notes')).toHaveTextContent(/secret medical detail/i)
   })
 
   it('shows substitute needed status with text', () => {
@@ -53,10 +97,39 @@ describe('EventCard', () => {
           },
         }}
         memberNames={new Map([['m1', 'Aunt Sally']])}
+        cardHeightPx={140}
         onSelect={vi.fn()}
       />,
     )
 
     expect(screen.getByText(/substitute needed/i)).toBeInTheDocument()
+  })
+
+  it('shows a full-detail tooltip near the cursor on hover', () => {
+    render(
+      <EventCard
+        event={{
+          ...event,
+          location: "Sally's House",
+          notes: 'Bring dessert',
+        }}
+        memberNames={new Map([['m1', 'Aunt Sally']])}
+        cardHeightPx={120}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByTestId('event-hover-tooltip')).not.toBeInTheDocument()
+
+    fireEvent.mouseEnter(screen.getByRole('button'), { clientX: 40, clientY: 60 })
+    const tooltip = screen.getByTestId('event-hover-tooltip')
+    expect(tooltip).toBeInTheDocument()
+    expect(tooltip).toHaveTextContent(/morning visit/i)
+    expect(tooltip).toHaveTextContent(/sally's house/i)
+    expect(tooltip).toHaveTextContent(/bring dessert/i)
+    expect(tooltip).not.toHaveTextContent(/Responsible/)
+
+    fireEvent.mouseLeave(screen.getByRole('button'))
+    expect(screen.queryByTestId('event-hover-tooltip')).not.toBeInTheDocument()
   })
 })

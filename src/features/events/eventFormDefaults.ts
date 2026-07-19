@@ -1,5 +1,5 @@
 import { getZonedParts, zonedDateTimeToUtc } from '@/shared/dates'
-import type { EventType } from './event'
+import { DEFAULT_VISIT_LOCATION, type EventType } from './event'
 import type { EventFormValues } from './eventSchema'
 
 export function defaultFormValues(options?: {
@@ -15,11 +15,15 @@ export function defaultFormValues(options?: {
       const roundedMinute = Math.floor(parts.minute / 15) * 15
       return zonedDateTimeToUtc(parts.year, parts.month, parts.day, parts.hour, roundedMinute, 0)
     })()
-  const end = new Date(start.getTime() + 60 * 60 * 1000)
+
+  // Events are single-day: default end is one hour later, clamped to the same calendar day.
+  const startParts = getZonedParts(start)
+  const end = defaultEndOnSameDay(startParts)
+
   return {
-    type: 'general',
+    type: 'visit',
     title: '',
-    location: '',
+    location: DEFAULT_VISIT_LOCATION,
     startAt: start,
     endAt: end,
     assignedMemberId: options?.assignedMemberId ?? null,
@@ -28,6 +32,26 @@ export function defaultFormValues(options?: {
     visitType: '',
     notes: '',
   }
+}
+
+function defaultEndOnSameDay(start: {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+}): Date {
+  const preferredHour = start.hour + 1
+  if (preferredHour < 24) {
+    return zonedDateTimeToUtc(start.year, start.month, start.day, preferredHour, start.minute, 0)
+  }
+  // Start is 23:xx — use the latest same-day 15-minute slot after start.
+  if (start.minute < 45) {
+    return zonedDateTimeToUtc(start.year, start.month, start.day, 23, start.minute + 15, 0)
+  }
+  // 23:45 start has no later aligned end on the same day; keep a 15-minute duration
+  // (callers creating events this late can adjust the date).
+  return zonedDateTimeToUtc(start.year, start.month, start.day + 1, 0, 0, 0)
 }
 
 export function isSundayDinnerType(type: EventType): boolean {

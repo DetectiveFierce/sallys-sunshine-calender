@@ -8,6 +8,7 @@ import {
   query,
   runTransaction,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
   type Firestore,
@@ -16,6 +17,7 @@ import {
 import { sanitizeAttendeeNames } from '@/config/familyRoster'
 import { addZonedDays, getZonedParts } from '@/shared/dates'
 import type { CalendarEvent } from './event'
+import { resolveEventTitle } from './event'
 import { eventConverter } from './eventConverter'
 import type { EventFormValues } from './eventSchema'
 
@@ -93,9 +95,57 @@ function formToAppointmentDetails(values: EventFormValues) {
   if (values.type !== 'appointment') {
     return null
   }
+  const providerName = values.providerName.trim()
+  const visitType = values.visitType.trim()
+  // Omit the block entirely when both optional fields are blank.
+  if (!providerName && !visitType) {
+    return null
+  }
+  return { providerName, visitType }
+}
+
+/**
+ * Write a full event document in the exact shape Security Rules expect.
+ * Uses plain setDoc (no converter) so Timestamps and nulls are explicit.
+ */
+function eventWritePayload(
+  values: EventFormValues,
+  meta: {
+    createdBy: string
+    lastUpdatedBy: string
+    createdAt: Date
+    updatedAt: Date
+    status: CalendarEvent['status']
+    coverage: CalendarEvent['coverage']
+  },
+) {
   return {
-    providerName: values.providerName.trim(),
-    visitType: values.visitType.trim(),
+    type: values.type,
+    title: resolveEventTitle(values.title, values.type),
+    location: values.location.trim() ? values.location.trim() : null,
+    startAt: Timestamp.fromDate(values.startAt),
+    endAt: Timestamp.fromDate(values.endAt),
+    assignedMemberId: values.assignedMemberId,
+    attendeeNames: sanitizeAttendeeNames(values.attendeeNames ?? []),
+    appointmentDetails: formToAppointmentDetails(values),
+    notes: values.notes ?? '',
+    coverage: meta.coverage
+      ? {
+          status: meta.coverage.status,
+          originalMemberId: meta.coverage.originalMemberId,
+          replacementMemberId: meta.coverage.replacementMemberId,
+          requestedAt: Timestamp.fromDate(meta.coverage.requestedAt),
+          coveredAt: meta.coverage.coveredAt
+            ? Timestamp.fromDate(meta.coverage.coveredAt)
+            : null,
+          message: meta.coverage.message,
+        }
+      : null,
+    status: meta.status,
+    createdBy: meta.createdBy,
+    lastUpdatedBy: meta.lastUpdatedBy,
+    createdAt: Timestamp.fromDate(meta.createdAt),
+    updatedAt: Timestamp.fromDate(meta.updatedAt),
   }
 }
 
@@ -104,27 +154,19 @@ export async function createEvent(
   values: EventFormValues,
   actorId: string,
 ): Promise<string> {
-  const ref = doc(eventsCollection(db))
+  const ref = doc(collection(db, EVENTS_COLLECTION))
   const now = new Date()
-  const event: CalendarEvent = {
-    id: ref.id,
-    type: values.type,
-    title: values.title.trim(),
-    location: values.location.trim() ? values.location.trim() : null,
-    startAt: values.startAt,
-    endAt: values.endAt,
-    assignedMemberId: values.assignedMemberId,
-    attendeeNames: sanitizeAttendeeNames(values.attendeeNames),
-    appointmentDetails: formToAppointmentDetails(values),
-    notes: values.notes,
-    coverage: null,
-    status: 'active',
-    createdBy: actorId,
-    lastUpdatedBy: actorId,
-    createdAt: now,
-    updatedAt: now,
-  }
-  await setDoc(ref, event)
+  await setDoc(
+    ref,
+    eventWritePayload(values, {
+      createdBy: actorId,
+      lastUpdatedBy: actorId,
+      createdAt: now,
+      updatedAt: now,
+      status: 'active',
+      coverage: null,
+    }),
+  )
   return ref.id
 }
 
@@ -133,24 +175,22 @@ export async function updateEvent(
   eventId: string,
   values: EventFormValues,
   actorId: string,
-  existing: CalendarEvent,
+  _existing: CalendarEvent,
 ): Promise<void> {
-  await updateDoc(eventDoc(db, eventId), {
+  // Use updateDoc so createdBy / createdAt are never rewritten.
+  // Rewriting createdAt via Date↔Timestamp can fail equality checks in Security Rules.
+  await updateDoc(doc(db, EVENTS_COLLECTION, eventId), {
     type: values.type,
-    title: values.title.trim(),
+    title: resolveEventTitle(values.title, values.type),
     location: values.location.trim() ? values.location.trim() : null,
-    startAt: values.startAt,
-    endAt: values.endAt,
+    startAt: Timestamp.fromDate(values.startAt),
+    endAt: Timestamp.fromDate(values.endAt),
     assignedMemberId: values.assignedMemberId,
-    attendeeNames: sanitizeAttendeeNames(values.attendeeNames),
+    attendeeNames: sanitizeAttendeeNames(values.attendeeNames ?? []),
     appointmentDetails: formToAppointmentDetails(values),
-    notes: values.notes,
-    coverage: existing.coverage,
-    status: existing.status,
-    createdBy: existing.createdBy,
+    notes: values.notes ?? '',
     lastUpdatedBy: actorId,
-    createdAt: existing.createdAt,
-    updatedAt: new Date(),
+    updatedAt: Timestamp.now(),
   })
 }
 
@@ -159,11 +199,11 @@ export async function softCancelEvent(
   eventId: string,
   actorId: string,
 ): Promise<void> {
-  await updateDoc(eventDoc(db, eventId), {
+  await updateDoc(doc(db, EVENTS_COLLECTION, eventId), {
     status: 'cancelled',
     coverage: null,
     lastUpdatedBy: actorId,
-    updatedAt: new Date(),
+    updatedAt: Timestamp.now(),
   })
 }
 

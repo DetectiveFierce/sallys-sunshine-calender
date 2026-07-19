@@ -96,7 +96,12 @@ export function DayColumnBody({
               width: `${width}%`,
             }}
           >
-            <EventCard event={event} memberNames={memberNames} onSelect={onSelectEvent} />
+            <EventCard
+              event={event}
+              memberNames={memberNames}
+              cardHeightPx={item.heightFraction * DAY_HEIGHT_PX}
+              onSelect={onSelectEvent}
+            />
           </div>
         )
       })}

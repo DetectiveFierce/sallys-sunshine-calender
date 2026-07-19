@@ -61,11 +61,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         setMember(null)
         setStatus('error')
-        setErrorMessage(
-          error instanceof Error
-            ? error.message
-            : 'Could not load your family profile. Please try again.',
-        )
+        const raw = error instanceof Error ? error.message : ''
+        // Permission errors usually mean the emulator rules need a restart or the
+        // family member document was never seeded (pnpm seed).
+        if (/permission|insufficient|evaluation error/i.test(raw)) {
+          setErrorMessage(
+            'Could not load your family profile. If you are using emulators, restart them and run: pnpm seed',
+          )
+        } else {
+          setErrorMessage(
+            raw || 'Could not load your family profile. Please try again.',
+          )
+        }
       }
     })
 

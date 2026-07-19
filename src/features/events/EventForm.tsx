@@ -3,9 +3,14 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Member } from '@/features/members/member'
 import { Button, Field, Select } from '@/shared/components'
-import { formatInAppZone, zonedDateTimeToUtc } from '@/shared/dates'
+import { formatInAppZone, getZonedParts, zonedDateTimeToUtc } from '@/shared/dates'
 import { AttendeePicker } from './AttendeePicker'
-import { EVENT_TYPES, EVENT_TYPE_LABELS } from './event'
+import {
+  DEFAULT_VISIT_LOCATION,
+  EVENT_TYPES,
+  EVENT_TYPE_LABELS,
+  resolveEventTitle,
+} from './event'
 import { eventFormSchema, type EventFormValues } from './eventSchema'
 import {
   samePersonOverlapWarning,
@@ -38,6 +43,7 @@ export function EventForm({
     handleSubmit,
     watch,
     setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
@@ -72,12 +78,63 @@ export function EventForm({
     [overlapCandidates, startAt, endAt, assignedMemberId, excludeEventId],
   )
 
+  function setDate(dateValue: string) {
+    const date = parseDateInput(dateValue)
+    if (!date) {
+      return
+    }
+    const startParts = getZonedParts(startAt)
+    const endParts = getZonedParts(endAt)
+    const nextStart = zonedDateTimeToUtc(date.year, date.month, date.day, startParts.hour, startParts.minute, 0)
+    const nextEnd = zonedDateTimeToUtc(date.year, date.month, date.day, endParts.hour, endParts.minute, 0)
+    setValue('startAt', nextStart, { shouldValidate: true })
+    setValue('endAt', nextEnd, { shouldValidate: true })
+  }
+
+  function setStartTime(timeValue: string) {
+    const time = parseTimeInput(timeValue)
+    if (!time) {
+      return
+    }
+    const dateParts = getZonedParts(startAt)
+    const nextStart = zonedDateTimeToUtc(
+      dateParts.year,
+      dateParts.month,
+      dateParts.day,
+      time.hour,
+      time.minute,
+      0,
+    )
+    setValue('startAt', nextStart, { shouldValidate: true })
+  }
+
+  function setEndTime(timeValue: string) {
+    const time = parseTimeInput(timeValue)
+    if (!time) {
+      return
+    }
+    // End time always uses the event's selected date (from startAt).
+    const dateParts = getZonedParts(startAt)
+    const nextEnd = zonedDateTimeToUtc(
+      dateParts.year,
+      dateParts.month,
+      dateParts.day,
+      time.hour,
+      time.minute,
+      0,
+    )
+    setValue('endAt', nextEnd, { shouldValidate: true })
+  }
+
   return (
     <form
       className={styles.form}
       data-testid="event-form"
       onSubmit={handleSubmit(async (values) => {
-        await onSubmit(values)
+        await onSubmit({
+          ...values,
+          title: resolveEventTitle(values.title, values.type),
+        })
       })}
       noValidate
     >
@@ -98,13 +155,27 @@ export function EventForm({
               name={field.name}
               value={field.value}
               onBlur={field.onBlur}
-              onChange={(event) => field.onChange(event.target.value)}
+              onChange={(event) => {
+                const previousType = field.value
+                const nextType = event.target.value
+                field.onChange(nextType)
+                if (nextType === 'visit' && !getValues('location').trim()) {
+                  setValue('location', DEFAULT_VISIT_LOCATION, { shouldValidate: true })
+                } else if (previousType === 'visit' && nextType !== 'visit') {
+                  setValue('location', '', { shouldValidate: true })
+                }
+              }}
               error={errors.type?.message}
             />
           )}
         />
 
-        <Field label="Title" {...register('title')} error={errors.title?.message} required />
+        <Field
+          label="Title (optional)"
+          {...register('title')}
+          error={errors.title?.message}
+          required={false}
+        />
 
         <Field
           label="Location (optional)"
@@ -112,30 +183,31 @@ export function EventForm({
           error={errors.location?.message}
         />
 
+        <Field
+          label="Date"
+          type="date"
+          value={toDateInputValue(startAt)}
+          onChange={(event) => setDate(event.target.value)}
+          error={errors.startAt?.message}
+          required
+        />
+
         <div className={styles.row}>
           <Field
-            label="Start"
-            type="datetime-local"
-            value={toLocalInputValue(startAt)}
-            onChange={(event) => {
-              const next = fromLocalInputValue(event.target.value)
-              if (next) {
-                setValue('startAt', next, { shouldValidate: true })
-              }
-            }}
+            label="Start time"
+            type="time"
+            step={900}
+            value={toTimeInputValue(startAt)}
+            onChange={(event) => setStartTime(event.target.value)}
             error={errors.startAt?.message}
             required
           />
           <Field
-            label="End"
-            type="datetime-local"
-            value={toLocalInputValue(endAt)}
-            onChange={(event) => {
-              const next = fromLocalInputValue(event.target.value)
-              if (next) {
-                setValue('endAt', next, { shouldValidate: true })
-              }
-            }}
+            label="End time"
+            type="time"
+            step={900}
+            value={toTimeInputValue(endAt)}
+            onChange={(event) => setEndTime(event.target.value)}
             error={errors.endAt?.message}
             required
           />
@@ -192,16 +264,16 @@ export function EventForm({
             Appointment
           </h3>
           <Field
-            label="Provider name"
+            label="Provider name (optional)"
             {...register('providerName')}
             error={errors.providerName?.message}
-            required
+            required={false}
           />
           <Field
-            label="Type of visit"
+            label="Type of visit (optional)"
             {...register('visitType')}
             error={errors.visitType?.message}
-            required
+            required={false}
           />
         </section>
       ) : null}
@@ -214,7 +286,7 @@ export function EventForm({
           as="textarea"
           label="Notes (optional)"
           rows={3}
-          hint="Private details stay here — never shown on calendar cards."
+          hint="Shown on calendar cards when the event block is tall enough."
           {...register('notes')}
           error={errors.notes?.message}
         />
@@ -244,21 +316,33 @@ export function EventForm({
   )
 }
 
-function toLocalInputValue(date: Date): string {
-  return formatInAppZone(date, "yyyy-MM-dd'T'HH:mm")
+function toDateInputValue(date: Date): string {
+  return formatInAppZone(date, 'yyyy-MM-dd')
 }
 
-function fromLocalInputValue(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value)
+function toTimeInputValue(date: Date): string {
+  return formatInAppZone(date, 'HH:mm')
+}
+
+function parseDateInput(value: string): { year: number; month: number; day: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
   if (!match) {
     return null
   }
-  return zonedDateTimeToUtc(
-    Number(match[1]),
-    Number(match[2]),
-    Number(match[3]),
-    Number(match[4]),
-    Number(match[5]),
-    0,
-  )
+  return {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+  }
+}
+
+function parseTimeInput(value: string): { hour: number; minute: number } | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(value)
+  if (!match) {
+    return null
+  }
+  return {
+    hour: Number(match[1]),
+    minute: Number(match[2]),
+  }
 }

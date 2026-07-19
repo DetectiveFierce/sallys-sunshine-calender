@@ -68,8 +68,8 @@ export function Field(props: FieldProps) {
             .join(' ')}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          required={required}
           {...rest}
+          required={Boolean(required)}
         />
         {footer}
       </div>
@@ -87,8 +87,8 @@ export function Field(props: FieldProps) {
           .join(' ')}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        required={required}
         {...rest}
+        required={Boolean(required)}
       />
       {footer}
     </div>

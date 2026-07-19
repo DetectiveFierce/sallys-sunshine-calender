@@ -23,7 +23,26 @@ export function AppShell({ children, headerActions }: AppShellProps) {
           aria-label="Sally's Sunshine Calendar home"
         >
           <span className={styles.mark} aria-hidden="true">
-            SS
+            <svg
+              className={styles.sunIcon}
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle cx="12" cy="12" r="4" fill="currentColor" />
+              <g stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+                <path d="M12 2.5v2.25" />
+                <path d="M12 19.25V21.5" />
+                <path d="M2.5 12h2.25" />
+                <path d="M19.25 12H21.5" />
+                <path d="M5.28 5.28l1.59 1.59" />
+                <path d="M17.13 17.13l1.59 1.59" />
+                <path d="M5.28 18.72l1.59-1.59" />
+                <path d="M17.13 6.87l1.59-1.59" />
+              </g>
+            </svg>
           </span>
           <span className={styles.brandText}>
             <span className={styles.title}>Sally&apos;s Sunshine Calendar</span>
@@ -50,7 +69,7 @@ export function AppShell({ children, headerActions }: AppShellProps) {
       <main className={styles.main}>{children}</main>
 
       <footer className={styles.footer}>
-        <p>Private family calendar · America/Chicago</p>
+        <p>Private family calendar</p>
       </footer>
     </div>
   )

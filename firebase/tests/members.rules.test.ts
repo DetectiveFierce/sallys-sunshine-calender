@@ -90,9 +90,20 @@ describe('member security rules', () => {
     await assertSucceeds(getDoc(doc(db, 'members', ADMIN_UID)))
   })
 
-  it('denies authenticated users without a member profile', async () => {
+  it('denies authenticated users without a member profile from reading others', async () => {
     const db = testEnv.authenticatedContext(STRANGER_UID).firestore()
     await assertFails(getDoc(doc(db, 'members', MEMBER_UID)))
+  })
+
+  it('allows a signed-in user to read their own missing member profile', async () => {
+    const db = testEnv.authenticatedContext(STRANGER_UID).firestore()
+    // Own get is allowed so the client can see exists=false instead of permission-denied.
+    await assertSucceeds(getDoc(doc(db, 'members', STRANGER_UID)))
+  })
+
+  it('allows inactive members to read their own profile', async () => {
+    const db = testEnv.authenticatedContext(INACTIVE_UID).firestore()
+    await assertSucceeds(getDoc(doc(db, 'members', INACTIVE_UID)))
   })
 
   it('allows admins to create member profiles', async () => {

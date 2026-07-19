@@ -10,7 +10,7 @@ The application provides:
 - Desktop week and mobile day calendar layouts.
 - A full-day hourly timeline with visually emphasized zones from 9:00 a.m. to 5:00 p.m.
 - Events for visits, outings, appointments, Sunday dinner, Sunday dinner cleanup, and general activities.
-- Notes stored on events but hidden from calendar cards.
+- Optional notes on events, shown on calendar cards when the event block is tall enough.
 - One responsible family member per event.
 - A substitute-request workflow for events a person can no longer cover.
 
@@ -152,7 +152,7 @@ Appointments require:
 - Start time
 - End time
 
-All events support optional notes. Notes appear only in the event details and edit views, never directly on calendar cards.
+All events support optional notes. Notes always appear in event details and edit views, and also on calendar cards when the event block is tall enough.
 
 ### Responsibility
 
@@ -241,8 +241,7 @@ Calendar event cards should show only the information needed for quick scanning:
 - Time
 - Responsible member
 - Coverage status when applicable
-
-Do not show notes on event cards.
+- Notes when the card is tall enough
 
 ---
 
@@ -311,7 +310,7 @@ Prioritize tests for:
 Cover:
 
 - Event form field changes by event type
-- Notes excluded from calendar cards
+- Notes on calendar cards only when the card is tall enough
 - Coverage badges and actions
 - Mobile and desktop navigation controls
 - Empty, loading, and error states
@@ -336,7 +335,7 @@ At minimum, maintain Playwright coverage for:
 1. Sign in and view the shared calendar.
 2. Create and edit a normal event.
 3. Create an appointment with provider information.
-4. Confirm notes appear in details but not on the calendar.
+4. Confirm notes appear in event details (and on tall calendar cards when space allows).
 5. Request a substitute.
 6. Claim an open substitute request as another member.
 7. Verify two users cannot both claim the same request.
@@ -425,7 +424,6 @@ A change is complete when:
 - Loading, empty, and error states are handled.
 - The feature is usable by keyboard.
 - The feature works at desktop and mobile widths.
-- No notes or sensitive detail leak onto calendar cards.
 - Documentation is updated when commands, architecture, or behavior changes.
 
 ---

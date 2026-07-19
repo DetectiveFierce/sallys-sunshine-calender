@@ -13,7 +13,7 @@ import {
   softCancelEvent,
   updateEvent,
 } from '@/features/events/eventRepository'
-import type { CalendarEvent } from '@/features/events/event'
+import { displayEventTitle, type CalendarEvent } from '@/features/events/event'
 import { EventDetails } from '@/features/events/EventDetails'
 import { EventForm } from '@/features/events/EventForm'
 import { defaultFormValues } from '@/features/events/eventFormDefaults'
@@ -172,7 +172,7 @@ export function CalendarPage() {
     <div>
       <PageHeader
         title="Shared calendar"
-        description="Family schedule in America/Chicago. Notes stay off the calendar cards."
+        description="Family schedule shared with everyone in the household."
         actions={
           <Button
             type="button"
@@ -250,23 +250,25 @@ export function CalendarPage() {
       ) : null}
 
       {!loading && !error && events.length === 0 ? (
-        <EmptyState
-          title="No events this week"
-          message="Add a visit, outing, appointment, or Sunday dinner to get started."
-          actions={
-            <Button
-              type="button"
-              onClick={() =>
-                setEditor({
-                  kind: 'create',
-                  defaults: defaultFormValues({ assignedMemberId: member.id }),
-                })
-              }
-            >
-              Add event
-            </Button>
-          }
-        />
+        <div className={styles.emptyWeek}>
+          <EmptyState
+            title="No events this week"
+            message="Add a visit, outing, appointment, or Sunday dinner to get started."
+            actions={
+              <Button
+                type="button"
+                onClick={() =>
+                  setEditor({
+                    kind: 'create',
+                    defaults: defaultFormValues({ assignedMemberId: member.id }),
+                  })
+                }
+              >
+                Add event
+              </Button>
+            }
+          />
+        </div>
       ) : null}
 
       {!loading && !error ? (
@@ -368,7 +370,7 @@ export function CalendarPage() {
       {detail.kind === 'open' && selectedEvent ? (
         <Sheet
           open
-          title={selectedEvent.title || 'Event details'}
+          title={displayEventTitle(selectedEvent)}
           onClose={() => setDetail({ kind: 'closed' })}
         >
           <EventDetails

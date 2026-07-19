@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { TIME_INCREMENT_MINUTES } from '@/config/calendar'
 import { getFamilyRoster, sanitizeAttendeeNames } from '@/config/familyRoster'
-import { getZonedParts } from '@/shared/dates'
+import { formatZonedDateKey, getZonedParts } from '@/shared/dates'
 
 export const eventTypeSchema = z.enum([
   'visit',
@@ -16,9 +16,10 @@ export const eventStatusSchema = z.enum(['active', 'cancelled'])
 
 export const coverageStatusSchema = z.enum(['needed', 'covered'])
 
+/** Appointment extras are optional — empty strings are allowed. */
 export const appointmentDetailsSchema = z.object({
-  providerName: z.string().trim().min(1, 'Provider name is required').max(120),
-  visitType: z.string().trim().min(1, 'Visit type is required').max(120),
+  providerName: z.string().trim().max(120),
+  visitType: z.string().trim().max(120),
 })
 
 export const eventCoverageSchema = z
@@ -72,7 +73,7 @@ export const calendarEventSchema = z
   .object({
     id: z.string().min(1),
     type: eventTypeSchema,
-    title: z.string().trim().min(1, 'Title is required').max(120),
+    title: z.string().trim().max(120),
     location: z.string().trim().max(200).nullable(),
     startAt: z.date(),
     endAt: z.date(),
@@ -106,6 +107,13 @@ export const calendarEventSchema = z
         path: ['endAt'],
       })
     }
+    if (formatZonedDateKey(event.startAt) !== formatZonedDateKey(event.endAt)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Events must start and end on the same day.',
+        path: ['endAt'],
+      })
+    }
     if (!isAligned(event.startAt)) {
       ctx.addIssue({
         code: 'custom',
@@ -120,15 +128,7 @@ export const calendarEventSchema = z
         path: ['endAt'],
       })
     }
-    if (event.type === 'appointment') {
-      if (!event.appointmentDetails) {
-        ctx.addIssue({
-          code: 'custom',
-          message: 'Appointments require provider details.',
-          path: ['appointmentDetails'],
-        })
-      }
-    } else if (event.appointmentDetails !== null) {
+    if (event.type !== 'appointment' && event.appointmentDetails !== null) {
       ctx.addIssue({
         code: 'custom',
         message: 'Only appointments may include appointment details.',
@@ -148,7 +148,8 @@ export const calendarEventSchema = z
 export const eventFormSchema = z
   .object({
     type: eventTypeSchema,
-    title: z.string().trim().min(1, 'Title is required').max(120),
+    // Title is optional; empty strings are filled with the event type label on save.
+    title: z.string().max(120),
     location: z.string().trim().max(200),
     startAt: z.date(),
     endAt: z.date(),
@@ -174,6 +175,13 @@ export const eventFormSchema = z
         path: ['endAt'],
       })
     }
+    if (formatZonedDateKey(form.startAt) !== formatZonedDateKey(form.endAt)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Events must start and end on the same day.',
+        path: ['endAt'],
+      })
+    }
     if (!isAligned(form.startAt)) {
       ctx.addIssue({
         code: 'custom',
@@ -187,22 +195,6 @@ export const eventFormSchema = z
         message: 'End time must use 15-minute increments.',
         path: ['endAt'],
       })
-    }
-    if (form.type === 'appointment') {
-      if (!form.providerName.trim()) {
-        ctx.addIssue({
-          code: 'custom',
-          message: 'Provider name is required for appointments.',
-          path: ['providerName'],
-        })
-      }
-      if (!form.visitType.trim()) {
-        ctx.addIssue({
-          code: 'custom',
-          message: 'Visit type is required for appointments.',
-          path: ['visitType'],
-        })
-      }
     }
   })
 

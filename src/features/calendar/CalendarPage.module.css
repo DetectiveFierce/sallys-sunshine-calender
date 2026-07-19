@@ -20,6 +20,10 @@
   min-width: 10rem;
 }
 
+.emptyWeek {
+  margin-bottom: var(--space-5);
+}
+
 .week {
   display: none;
 }

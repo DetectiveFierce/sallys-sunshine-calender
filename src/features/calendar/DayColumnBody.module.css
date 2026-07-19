@@ -42,7 +42,13 @@
 
 .eventWrap {
   position: absolute;
-  padding: 0 0.15rem 0.15rem;
+  /* Horizontal inset keeps side-by-side overlapping events from touching. */
+  padding: 0 0.2rem 0.2rem 0.15rem;
   box-sizing: border-box;
   z-index: 1;
+  overflow: hidden;
+}
+
+.eventWrap:hover {
+  z-index: 2;
 }
