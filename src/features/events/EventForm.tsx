@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Member } from '@/features/members/member'
@@ -6,6 +6,10 @@ import { Button, Field, Select } from '@/shared/components'
 import { formatInAppZone, zonedDateTimeToUtc } from '@/shared/dates'
 import { EVENT_TYPES, EVENT_TYPE_LABELS } from './event'
 import { eventFormSchema, type EventFormValues } from './eventSchema'
+import {
+  samePersonOverlapWarning,
+  type OverlapCandidate,
+} from './overlapWarning'
 import styles from './EventForm.module.css'
 
 export type EventFormProps = {
@@ -14,7 +18,10 @@ export type EventFormProps = {
   submitLabel: string
   onSubmit: (values: EventFormValues) => Promise<void>
   onCancel: () => void
-  overlapWarning?: string | null | undefined
+  /** Existing calendar events used for same-person overlap warnings. */
+  overlapCandidates?: OverlapCandidate[]
+  /** When editing, exclude this event id from overlap comparison. */
+  excludeEventId?: string | undefined
 }
 
 export function EventForm({
@@ -23,7 +30,8 @@ export function EventForm({
   submitLabel,
   onSubmit,
   onCancel,
-  overlapWarning,
+  overlapCandidates = [],
+  excludeEventId,
 }: EventFormProps) {
   const {
     control,
@@ -40,6 +48,7 @@ export function EventForm({
   const type = watch('type')
   const startAt = watch('startAt')
   const endAt = watch('endAt')
+  const assignedMemberId = watch('assignedMemberId')
 
   useEffect(() => {
     if (type !== 'appointment') {
@@ -47,6 +56,21 @@ export function EventForm({
       setValue('visitType', '')
     }
   }, [type, setValue])
+
+  const overlapWarning = useMemo(
+    () =>
+      samePersonOverlapWarning(
+        overlapCandidates,
+        {
+          id: excludeEventId ?? 'draft',
+          startAt,
+          endAt,
+          assignedMemberId,
+        },
+        { excludeEventId },
+      ),
+    [overlapCandidates, startAt, endAt, assignedMemberId, excludeEventId],
+  )
 
   return (
     <form
@@ -167,7 +191,7 @@ export function EventForm({
       />
 
       {overlapWarning ? (
-        <p className={styles.warning} role="status">
+        <p className={styles.warning} role="status" data-testid="overlap-warning">
           {overlapWarning}
         </p>
       ) : null}

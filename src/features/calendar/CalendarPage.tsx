@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '@/app/layout/PageHeader'
 import { useAuth } from '@/features/auth/useAuth'
 import {
@@ -8,6 +8,7 @@ import {
   claimCoverage,
   claimUnassignedEvent,
   createEvent,
+  getEventById,
   requestCoverage,
   softCancelEvent,
   updateEvent,
@@ -17,10 +18,10 @@ import { EventDetails } from '@/features/events/EventDetails'
 import { EventForm } from '@/features/events/EventForm'
 import { defaultFormValues } from '@/features/events/eventFormDefaults'
 import type { EventFormValues } from '@/features/events/eventSchema'
+import { samePersonOverlapWarning } from '@/features/events/overlapWarning'
 import { memberNameMap, useActiveMembers } from '@/features/members/useActiveMembers'
 import { Button, EmptyState, ErrorState, LoadingState, Sheet } from '@/shared/components'
 import {
-  findOverlappingPairs,
   formatInAppZone,
   formatZonedDayHeading,
   getDayRange,
@@ -32,6 +33,7 @@ import { getFirebaseClient } from '@/shared/firebase/config'
 import { classNames } from '@/shared/styles/classNames'
 import { CoverageBanner } from './CoverageBanner'
 import { DayTimeline } from './DayTimeline'
+import { resolveSelectedEvent } from './resolveSelectedEvent'
 import { useCalendarEvents, useOpenCoverageEvents } from './useCalendarEvents'
 import styles from './CalendarPage.module.css'
 
@@ -58,21 +60,49 @@ export function CalendarPage() {
 
   const [editor, setEditor] = useState<EditorMode>({ kind: 'closed' })
   const [detail, setDetail] = useState<DetailMode>({ kind: 'closed' })
+  const [fetchedDetail, setFetchedDetail] = useState<CalendarEvent | null>(null)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  const selectedEvent =
-    detail.kind === 'open' ? (events.find((event) => event.id === detail.eventId) ?? null) : null
+  const selectedFromLists =
+    detail.kind === 'open'
+      ? resolveSelectedEvent(detail.eventId, events, openCoverage)
+      : null
 
-  const overlapWarning = useMemo(() => {
-    if (editor.kind === 'closed' || !editor) {
-      return null
+  const selectedEvent =
+    selectedFromLists ??
+    (detail.kind === 'open' && fetchedDetail?.id === detail.eventId ? fetchedDetail : null)
+
+  // Fetch by id only when the event is outside the week query and not in open coverage.
+  useEffect(() => {
+    if (detail.kind !== 'open' || selectedFromLists) {
+      return
     }
-    const values = editor.kind === 'create' ? editor.defaults : buildDuplicateFormValues(editor.event)
-    // Live warning is computed on submit path via form values; show static note when editing assigned overlaps
-    void values
-    return null
-  }, [editor])
+
+    const eventId = detail.eventId
+    let cancelled = false
+    const { db } = getFirebaseClient()
+    void getEventById(db, eventId).then((event) => {
+      if (!cancelled) {
+        setFetchedDetail(event)
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [detail, selectedFromLists])
+
+  const overlapCandidates = useMemo(
+    () =>
+      events.map((event) => ({
+        id: event.id,
+        startAt: event.startAt,
+        endAt: event.endAt,
+        assignedMemberId: event.assignedMemberId,
+      })),
+    [events],
+  )
 
   if (!member) {
     return null
@@ -93,39 +123,48 @@ export function CalendarPage() {
   async function handleSave(values: EventFormValues) {
     const { db } = getFirebaseClient()
     const actorId = member!.id
-    const warningPairs = findOverlappingPairs([
-      ...events
-        .filter((event) => editor.kind !== 'edit' || event.id !== editor.event.id)
-        .map((event) => ({
-          id: event.id,
-          startAt: event.startAt,
-          endAt: event.endAt,
-          assignedMemberId: event.assignedMemberId,
-        })),
+    const excludeEventId = editor.kind === 'edit' ? editor.event.id : undefined
+    const warning = samePersonOverlapWarning(
+      overlapCandidates,
       {
-        id: 'draft',
+        id: excludeEventId ?? 'draft',
         startAt: values.startAt,
         endAt: values.endAt,
         assignedMemberId: values.assignedMemberId,
       },
-    ])
-    if (warningPairs.some((pair) => pair.a === 'draft' || pair.b === 'draft')) {
-      // warn only — still save
-      setActionError(
-        'Warning: this person is already assigned to another overlapping event. Saving anyway.',
-      )
-    }
+      { excludeEventId },
+    )
 
-    await withBusy(async () => {
+    setBusy(true)
+    setActionError(null)
+    try {
       if (editor.kind === 'edit') {
         await updateEvent(db, editor.event.id, values, actorId, editor.event)
-        setDetail({ kind: 'open', eventId: editor.event.id })
+        setEditor({ kind: 'closed' })
+        setDetail({
+          kind: 'open',
+          eventId: editor.event.id,
+          message: warning,
+        })
       } else {
         const id = await createEvent(db, values, actorId)
-        setDetail({ kind: 'open', eventId: id })
+        setEditor({ kind: 'closed' })
+        setDetail({
+          kind: 'open',
+          eventId: id,
+          message: warning,
+        })
       }
-      setEditor({ kind: 'closed' })
-    })
+    } catch (err) {
+      // Keep the form open so the user can fix and retry; preserve overlap context if present.
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Could not save the event. Please try again.',
+      )
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -319,11 +358,16 @@ export function CalendarPage() {
             }
             members={members}
             submitLabel={editor.kind === 'edit' ? 'Save changes' : 'Create event'}
-            overlapWarning={overlapWarning}
+            overlapCandidates={overlapCandidates}
+            excludeEventId={editor.kind === 'edit' ? editor.event.id : undefined}
             onCancel={() => setEditor({ kind: 'closed' })}
             onSubmit={handleSave}
           />
-          {actionError ? <p role="status">{actionError}</p> : null}
+          {actionError ? (
+            <p role="status" data-testid="save-error">
+              {actionError}
+            </p>
+          ) : null}
         </Sheet>
       ) : null}
 
