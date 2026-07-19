@@ -19,7 +19,8 @@
     "test:e2e": "firebase emulators:exec --only auth,firestore \"playwright test\"",
     "test:e2e:ui": "playwright test",
     "emulators": "firebase emulators:start --import=./firebase/emulator-data --export-on-exit=./firebase/emulator-data",
-    "emulators:exec": "firebase emulators:exec --only auth,firestore"
+    "emulators:exec": "firebase emulators:exec --only auth,firestore",
+    "seed": "node scripts/seed-family-account.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

@@ -5,7 +5,10 @@ import type { Member } from '@/features/members/member'
 import { getMemberById } from '@/features/members/memberRepository'
 import { AuthContext, type AuthStatus } from './authContext'
 import { getSignInErrorMessage } from './authErrors'
-import { signInWithEmail, signOut as signOutService } from './authService'
+import {
+  signInWithUsernamePassword,
+  signOut as signOutService,
+} from './authService'
 
 export type AuthProviderProps = {
   children: ReactNode
@@ -72,12 +75,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [])
 
-  const signIn = useCallback(async (email: string, password: string) => {
+  const signIn = useCallback(async (username: string, password: string) => {
     const { auth } = getFirebaseClient()
     setErrorMessage(null)
 
     try {
-      await signInWithEmail(auth, email, password)
+      await signInWithUsernamePassword(auth, username, password)
     } catch (error) {
       setErrorMessage(getSignInErrorMessage(error))
       throw error

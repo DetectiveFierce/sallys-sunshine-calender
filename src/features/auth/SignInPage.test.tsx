@@ -25,24 +25,26 @@ describe('SignInPage', () => {
     signIn.mockResolvedValue(undefined)
   })
 
-  it('renders email and password fields without a registration path', () => {
+  it('renders username and password fields without a registration path', () => {
     render(<SignInPage />)
 
     expect(screen.getByRole('heading', { name: /sally's sunshine calendar/i })).toBeInTheDocument()
-    expect(screen.getByLabelText(/email/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/username/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /sign up|register|create account/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: /sign up|register|create account/i }),
+    ).not.toBeInTheDocument()
   })
 
-  it('submits credentials through the auth provider', async () => {
+  it('submits the shared family credentials through the auth provider', async () => {
     const user = userEvent.setup()
     render(<SignInPage />)
 
-    await user.type(screen.getByLabelText(/email/i), 'sally@example.com')
-    await user.type(screen.getByLabelText(/password/i), 'secret-password')
+    await user.type(screen.getByLabelText(/username/i), 'user')
+    await user.type(screen.getByLabelText(/password/i), 'kopps-family')
     await user.click(screen.getByRole('button', { name: /sign in/i }))
 
-    expect(signIn).toHaveBeenCalledWith('sally@example.com', 'secret-password')
+    expect(signIn).toHaveBeenCalledWith('user', 'kopps-family')
   })
 })

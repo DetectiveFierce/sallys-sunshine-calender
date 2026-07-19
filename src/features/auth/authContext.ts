@@ -16,7 +16,7 @@ export type AuthContextValue = {
   user: User | null
   member: Member | null
   errorMessage: string | null
-  signIn: (email: string, password: string) => Promise<void>
+  signIn: (username: string, password: string) => Promise<void>
   signOut: () => Promise<void>
   clearError: () => void
 }

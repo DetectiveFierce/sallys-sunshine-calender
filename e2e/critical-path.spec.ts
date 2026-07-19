@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SEED } from './seed'
 
-async function signIn(page: Page, email: string, password: string) {
+async function signIn(page: Page, username = SEED.username, password = SEED.password) {
   await page.goto('/')
-  await page.getByLabel(/email/i).fill(email)
+  await page.getByLabel(/username/i).fill(username)
   await page.getByLabel(/password/i).fill(password)
   await page.getByRole('button', { name: /^sign in$/i }).click()
   await expect(page.getByRole('heading', { name: /shared calendar/i })).toBeVisible({
@@ -25,7 +25,7 @@ async function signOut(page: Page) {
 test.describe.configure({ mode: 'serial' })
 
 test('sign in and view the shared calendar', async ({ page }) => {
-  await signIn(page, SEED.alice.email, SEED.alice.password)
+  await signIn(page)
   await expect(page.getByRole('heading', { name: /shared calendar/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /^add event$/i }).first()).toBeVisible()
   await expect(page.getByTestId('desktop-week-view')).toBeAttached()
@@ -33,7 +33,7 @@ test('sign in and view the shared calendar', async ({ page }) => {
 })
 
 test('create and edit a normal event; notes hidden on cards', async ({ page }) => {
-  await signIn(page, SEED.alice.email, SEED.alice.password)
+  await signIn(page)
   await openCreateEvent(page)
   const form = page.getByTestId('event-form')
   await form.getByRole('textbox', { name: /title/i }).fill('Park outing')
@@ -59,7 +59,7 @@ test('create and edit a normal event; notes hidden on cards', async ({ page }) =
 })
 
 test('create appointment with provider fields', async ({ page }) => {
-  await signIn(page, SEED.alice.email, SEED.alice.password)
+  await signIn(page)
   await openCreateEvent(page)
   const form = page.getByTestId('event-form')
   await form.getByLabel(/event type/i).selectOption('appointment')
@@ -72,13 +72,13 @@ test('create appointment with provider fields', async ({ page }) => {
   await expect(details.getByText(/cleaning/i).first()).toBeVisible()
 })
 
-test('request substitute and claim as another member', async ({ page, browser }) => {
-  await signIn(page, SEED.alice.email, SEED.alice.password)
+test('request a substitute with the shared account', async ({ page }) => {
+  await signIn(page)
   await openCreateEvent(page)
   const form = page.getByTestId('event-form')
   await form.getByRole('textbox', { name: /title/i }).fill('Coverage dinner')
   await form.getByLabel(/event type/i).selectOption('sunday_dinner')
-  await form.getByLabel(/responsible member/i).selectOption({ label: 'Alice' })
+  await form.getByLabel(/responsible member/i).selectOption({ label: SEED.displayName })
   await form.getByRole('button', { name: /create event/i }).click()
   await expect(page.getByRole('dialog').getByText(/coverage dinner/i).first()).toBeVisible({
     timeout: 15_000,
@@ -89,29 +89,31 @@ test('request substitute and claim as another member', async ({ page, browser })
   await expect(page.getByRole('dialog').getByText(/substitute needed/i).first()).toBeVisible({
     timeout: 15_000,
   })
+  // Single shared account cannot claim its own request.
+  await expect(page.getByRole('button', { name: /i can cover this/i })).toHaveCount(0)
   await page.getByRole('button', { name: /^close$/i }).click()
-
-  const bobContext = await browser.newContext()
-  const bobPage = await bobContext.newPage()
-  await signIn(bobPage, SEED.bob.email, SEED.bob.password)
-  await expect(bobPage.getByRole('heading', { name: /needs coverage/i })).toBeVisible({
-    timeout: 15_000,
-  })
-  await bobPage.getByRole('button', { name: /i can cover this/i }).first().click()
-  await expect(bobPage.getByText(/covering for/i).first()).toBeVisible({ timeout: 15_000 })
-  await bobContext.close()
+  await expect(page.getByRole('heading', { name: /needs coverage/i })).toBeVisible()
 })
 
 test('mobile day view at a narrow viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await signIn(page, SEED.alice.email, SEED.alice.password)
+  await signIn(page)
   await expect(page.getByTestId('mobile-day-view')).toBeVisible()
   await expect(page.getByRole('button', { name: /previous day/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /next day/i })).toBeVisible()
 })
 
-test('sign out returns to invite-only sign-in', async ({ page }) => {
-  await signIn(page, SEED.alice.email, SEED.alice.password)
+test('sign out returns to username/password sign-in', async ({ page }) => {
+  await signIn(page)
   await signOut(page)
   await expect(page.getByText(/no public registration/i)).toBeVisible()
+  await expect(page.getByLabel(/username/i)).toBeVisible()
+})
+
+test('rejects wrong password', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel(/username/i).fill('user')
+  await page.getByLabel(/password/i).fill('wrong-password')
+  await page.getByRole('button', { name: /^sign in$/i }).click()
+  await expect(page.getByRole('alert')).toContainText(/username or password is incorrect/i)
 })

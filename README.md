@@ -40,10 +40,22 @@ export PATH="$JAVA_HOME/bin:$PATH"
 pnpm install
 cp .env.example .env.local
 pnpm emulators   # terminal 1 — Auth + Firestore
-pnpm dev         # terminal 2 — Vite app
+pnpm seed        # terminal 2 — create the shared family account in emulators
+pnpm dev         # terminal 3 — Vite app
 ```
 
 Open [http://localhost:5173](http://localhost:5173).
+
+### Shared login
+
+There is **one** family account (no public registration):
+
+| Field | Value |
+|---|---|
+| Username | `user` |
+| Password | `kopps-family` |
+
+Firebase Auth still uses email under the hood (`user@kopps.family`) because Firebase requires it. The app only shows username + password.
 
 ### Environment variables
 
@@ -71,6 +83,7 @@ Firebase web config values may be public. Never commit service-account credentia
 | `pnpm test:e2e` | Run Playwright critical paths with Auth+Firestore emulators |
 | `pnpm format` | Format sources with Prettier |
 | `pnpm emulators` | Start Firebase Auth + Firestore emulators |
+| `pnpm seed` | Create the shared `user` / `kopps-family` account in running emulators |
 
 ## Firebase emulators
 
@@ -91,24 +104,31 @@ With `VITE_USE_FIREBASE_EMULATORS=true` in `.env.local`, the app connects to Aut
 
 ## Account management (MVP)
 
-There is no public registration. Administrators manage accounts in the Firebase Console (or Auth emulator UI).
+There is no public registration. The app uses **one shared family login**:
 
-### Create a family account
+- Username: `user`
+- Password: `kopps-family`
 
-1. Create an email/password user in Firebase Authentication.
-2. Create a matching `members/{uid}` document (document ID = Auth UID) with:
-   - `displayName` (string)
-   - `email` (string)
-   - `role` (`admin` or `member`)
-   - `active` (boolean)
-   - `createdAt` / `updatedAt` (timestamps)
-3. Sign in through the app. Missing or inactive member profiles are blocked before calendar data loads.
+### Local emulators
 
-### Deactivate a member
+With Auth + Firestore emulators running:
 
-1. Set `active: false` on their `members/{uid}` document (do not delete the Auth user unless you also intend to remove sign-in).
-2. Optionally disable the user in Firebase Authentication.
-3. They can no longer read or write calendar data under Security Rules.
+```bash
+pnpm seed
+```
+
+That creates Firebase user `user@kopps.family` / `kopps-family` and a matching active admin `members/{uid}` document.
+
+### Production Firebase
+
+1. Create email/password user `user@kopps.family` with password `kopps-family` in Firebase Authentication.
+2. Create `members/{uid}` with `displayName: "Kopps family"`, `email: "user@kopps.family"`, `role: "admin"`, `active: true`, and timestamps.
+3. Sign in through the app with username `user` and password `kopps-family`.
+
+### Deactivate access
+
+1. Set `active: false` on the member document, and/or disable the Auth user in Firebase Console.
+2. The shared login can no longer use the calendar.
 
 ### Admin JSON export
 

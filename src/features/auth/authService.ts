@@ -4,16 +4,41 @@ import {
   type Auth,
   type User,
 } from 'firebase/auth'
+import {
+  FAMILY_AUTH_EMAIL,
+  FAMILY_PASSWORD,
+  isValidFamilyLogin,
+} from '@/config/auth'
 
-export async function signInWithEmail(
+/**
+ * Sign in with the shared family username/password.
+ * Rejects anything other than the single configured account before calling Firebase.
+ */
+export async function signInWithUsernamePassword(
   auth: Auth,
-  email: string,
+  username: string,
   password: string,
 ): Promise<User> {
-  const credential = await signInWithEmailAndPassword(auth, email.trim(), password)
+  if (!isValidFamilyLogin(username, password)) {
+    throw new FamilyLoginError('Username or password is incorrect. Please try again.')
+  }
+
+  // Password matches the single family account; sign into Firebase with the mapped email.
+  const credential = await signInWithEmailAndPassword(
+    auth,
+    FAMILY_AUTH_EMAIL,
+    FAMILY_PASSWORD,
+  )
   return credential.user
 }
 
 export async function signOut(auth: Auth): Promise<void> {
   await firebaseSignOut(auth)
+}
+
+export class FamilyLoginError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'FamilyLoginError'
+  }
 }

@@ -5,7 +5,7 @@ import styles from './SignInPage.module.css'
 
 export function SignInPage() {
   const { signIn, errorMessage, clearError } = useAuth()
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -15,7 +15,7 @@ export function SignInPage() {
     setSubmitting(true)
 
     try {
-      await signIn(email, password)
+      await signIn(username, password)
     } catch {
       // Error message is stored in auth context for display.
     } finally {
@@ -36,20 +36,18 @@ export function SignInPage() {
         </div>
 
         <p className={styles.intro}>
-          Sign in with the email and password provided by your family administrator. There is no
-          public registration.
+          Sign in with the shared family username and password. There is no public registration.
         </p>
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <Field
-            label="Email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            value={email}
+            label="Username"
+            name="username"
+            type="text"
+            autoComplete="username"
+            value={username}
             required
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => setUsername(event.target.value)}
           />
           <Field
             label="Password"
@@ -73,7 +71,8 @@ export function SignInPage() {
         </form>
 
         <p className={styles.note}>
-          Need an account? Ask a family administrator to create one for you.
+          This calendar uses one shared family account. Ask whoever set up the app if you need the
+          password.
         </p>
       </section>
     </div>
