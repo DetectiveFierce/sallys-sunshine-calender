@@ -8,13 +8,11 @@ export type DialogProps = {
   children: ReactNode
   footer?: ReactNode
   onClose: () => void
-  /** Accessible description for screen readers when no visible description is enough. */
-  'aria-describedby'?: string
+  'aria-describedby'?: string | undefined
 }
 
 /**
- * Modal dialog built on the native `<dialog>` element for built-in focus trapping
- * and Escape-to-close behavior.
+ * Modal dialog panel with focus return and Escape-to-close.
  */
 export function Dialog({
   open,
@@ -24,44 +22,54 @@ export function Dialog({
   onClose,
   'aria-describedby': ariaDescribedBy,
 }: DialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) {
+    if (!open) {
       return
     }
-
-    if (open && !dialog.open) {
-      dialog.showModal()
-    } else if (!open && dialog.open) {
-      dialog.close()
+    const previous = document.activeElement as HTMLElement | null
+    panelRef.current?.focus()
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose()
+      }
     }
-  }, [open])
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      previous?.focus?.()
+    }
+  }, [open, onClose])
+
+  if (!open) {
+    return null
+  }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className={styles.dialog}
-      aria-labelledby={titleId}
-      aria-describedby={ariaDescribedBy}
-      onClose={onClose}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-    >
-      <div className={styles.header}>
-        <h2 id={titleId} className={styles.title}>
-          {title}
-        </h2>
-        <button type="button" className={styles.close} onClick={onClose} aria-label="Close dialog">
-          ×
-        </button>
+    <div className={styles.overlay} role="presentation" onClick={onClose}>
+      <div
+        ref={panelRef}
+        className={styles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={ariaDescribedBy}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className={styles.header}>
+          <h2 id={titleId} className={styles.title}>
+            {title}
+          </h2>
+          <button type="button" className={styles.close} onClick={onClose} aria-label="Close dialog">
+            ×
+          </button>
+        </div>
+        <div className={styles.body}>{children}</div>
+        {footer ? <div className={styles.footer}>{footer}</div> : null}
       </div>
-      <div className={styles.body}>{children}</div>
-      {footer ? <div className={styles.footer}>{footer}</div> : null}
-    </dialog>
+    </div>
   )
 }

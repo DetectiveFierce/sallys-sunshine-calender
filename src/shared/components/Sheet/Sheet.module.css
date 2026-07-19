@@ -1,6 +1,26 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--color-overlay);
+  padding: 0;
+}
+
+@media (min-width: 768px) {
+  .overlay {
+    align-items: center;
+    padding: var(--space-4);
+  }
+}
+
 .sheet {
   width: min(32rem, 100vw);
   max-height: min(92vh, 100%);
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 0;
   border: none;
@@ -9,21 +29,15 @@
   color: var(--color-text);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
-  inset: auto 0 0 0;
-}
-
-.sheet::backdrop {
-  background: var(--color-overlay);
+  outline: none;
 }
 
 @media (min-width: 768px) {
   .sheet {
     width: min(28rem, calc(100vw - 2rem));
     max-height: calc(100vh - 2rem);
-    margin: auto;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
-    inset: 0;
   }
 }
 

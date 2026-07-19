@@ -39,7 +39,8 @@ export PATH="$JAVA_HOME/bin:$PATH"
 ```bash
 pnpm install
 cp .env.example .env.local
-pnpm dev
+pnpm emulators   # terminal 1 — Auth + Firestore
+pnpm dev         # terminal 2 — Vite app
 ```
 
 Open [http://localhost:5173](http://localhost:5173).
@@ -67,7 +68,7 @@ Firebase web config values may be public. Never commit service-account credentia
 | `pnpm test` | Run unit/component tests with Vitest |
 | `pnpm test:watch` | Run Vitest in watch mode |
 | `pnpm test:rules` | Run Firestore Security Rules tests against emulators |
-| `pnpm test:e2e` | Run Playwright end-to-end tests |
+| `pnpm test:e2e` | Run Playwright critical paths with Auth+Firestore emulators |
 | `pnpm format` | Format sources with Prettier |
 | `pnpm emulators` | Start Firebase Auth + Firestore emulators |
 
@@ -88,35 +89,79 @@ Default emulator ports:
 
 With `VITE_USE_FIREBASE_EMULATORS=true` in `.env.local`, the app connects to Auth and Firestore emulators.
 
-### Creating family accounts (MVP)
+## Account management (MVP)
 
-For the first release, create accounts manually:
+There is no public registration. Administrators manage accounts in the Firebase Console (or Auth emulator UI).
 
-1. Create an email/password user in Firebase Authentication (or the Auth emulator).
-2. Create a matching `members/{uid}` document with `displayName`, `email`, `role` (`admin` or `member`), `active`, `createdAt`, and `updatedAt`.
-3. Sign in through the app. Inactive or missing member profiles are blocked before the calendar loads.
+### Create a family account
+
+1. Create an email/password user in Firebase Authentication.
+2. Create a matching `members/{uid}` document (document ID = Auth UID) with:
+   - `displayName` (string)
+   - `email` (string)
+   - `role` (`admin` or `member`)
+   - `active` (boolean)
+   - `createdAt` / `updatedAt` (timestamps)
+3. Sign in through the app. Missing or inactive member profiles are blocked before calendar data loads.
+
+### Deactivate a member
+
+1. Set `active: false` on their `members/{uid}` document (do not delete the Auth user unless you also intend to remove sign-in).
+2. Optionally disable the user in Firebase Authentication.
+3. They can no longer read or write calendar data under Security Rules.
+
+### Admin JSON export
+
+Signed-in administrators see **Export data** in the header. It downloads a dated file:
+
+`sallys-sunshine-export-YYYY-MM-DD.json`
+
+containing members and events (including notes and coverage history). Confirm before download. Non-admins never see the control.
+
+### Manual recovery (MVP)
+
+1. Keep periodic JSON exports after major calendar changes.
+2. To restore, use the Firebase Console or a one-off admin script to write documents back into `members` and `events` from the export file.
+3. Preserve Auth UIDs when re-creating member documents so responsibility and coverage history stay aligned.
+4. Re-deploy rules and indexes from this repository if production rules drift:
+
+```bash
+pnpm build
+firebase deploy --only hosting,firestore:rules,firestore:indexes
+```
+
+## Production deploy readiness
+
+Repository includes:
+
+- `firebase.json` — Hosting (`dist`), Firestore rules, indexes, emulator ports
+- `firebase/firestore.rules` — auth + active member + event/coverage rules
+- `firebase/firestore.indexes.json` — member and event query indexes
+- Vite production build via `pnpm build`
+
+Deploy requires a configured Firebase project and `firebase login`. This environment may not have production credentials; do not invent a deploy.
 
 ## Project layout
 
 ```text
 src/
-├── app/           # Shell, providers, routing
+├── app/           # Shell, providers, routing, auth gate
 ├── config/        # Calendar configuration constants
-├── features/      # auth, calendar, coverage, events, members
+├── features/      # auth, calendar, coverage, events, members, admin
 ├── shared/        # components, dates, firebase, styles
 └── test/          # Test setup
-firebase/          # Rules, indexes, emulator data
-e2e/               # Playwright tests
+firebase/          # Rules, indexes, emulator data, rules tests
+e2e/               # Playwright critical-path tests
 ```
 
 ## Implementation status
 
-- **Phase 0** — Repository and tooling: complete
-- **Phase 1** — Design foundation and application shell: complete
-- **Phase 2** — Authentication and members: complete
-- **Phase 3+** — Calendar, events, coverage: not started
+Phases 0–8 of `PLAN.md` are implemented for the MVP:
 
-See `PLAN.md` for the full roadmap.
+- Shared calendar (desktop week / mobile day), 24-hour timeline, zones, navigation
+- Event CRUD, appointments, notes (details only), soft cancel, duplicate, copy-to-next-Sunday
+- Coverage request/claim with first-claim-wins transactions and Security Rules
+- Admin JSON export and account/recovery documentation
 
 ## License
 

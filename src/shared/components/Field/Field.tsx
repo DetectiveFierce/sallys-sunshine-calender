@@ -4,9 +4,9 @@ import styles from './Field.module.css'
 
 type SharedFieldProps = {
   label: string
-  hint?: string
-  error?: string
-  required?: boolean
+  hint?: string | undefined
+  error?: string | undefined
+  required?: boolean | undefined
 }
 
 export type TextFieldProps = SharedFieldProps &

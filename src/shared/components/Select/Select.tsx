@@ -11,10 +11,10 @@ export type SelectOption = {
 export type SelectProps = {
   label: string
   options: SelectOption[]
-  hint?: string
-  error?: string
-  placeholder?: string
-  required?: boolean
+  hint?: string | undefined
+  error?: string | undefined
+  placeholder?: string | undefined
+  required?: boolean | undefined
 } & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id' | 'children'>
 
 export function Select({

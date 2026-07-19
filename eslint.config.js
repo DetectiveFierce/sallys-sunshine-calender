@@ -39,6 +39,8 @@ export default tseslint.config(
         'error',
         { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
       ],
+      // React Hook Form watch() is intentional; compiler skip is expected.
+      'react-hooks/incompatible-library': 'off',
     },
   },
 )

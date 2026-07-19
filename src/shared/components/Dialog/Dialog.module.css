@@ -1,7 +1,20 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-overlay);
+  padding: var(--space-4);
+}
+
 .dialog {
   width: min(32rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
-  margin: auto;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -9,10 +22,7 @@
   color: var(--color-text);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
-}
-
-.dialog::backdrop {
-  background: var(--color-overlay);
+  outline: none;
 }
 
 .header {

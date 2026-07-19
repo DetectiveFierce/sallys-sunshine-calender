@@ -7,6 +7,23 @@
         { "fieldPath": "active", "order": "ASCENDING" },
         { "fieldPath": "displayName", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "startAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "events",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "coverage.status", "order": "ASCENDING" },
+        { "fieldPath": "coverage.requestedAt", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

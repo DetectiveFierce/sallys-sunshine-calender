@@ -8,12 +8,13 @@ export type SheetProps = {
   children: ReactNode
   footer?: ReactNode
   onClose: () => void
-  'aria-describedby'?: string
+  'aria-describedby'?: string | undefined
 }
 
 /**
  * Full-height-friendly mobile sheet (bottom drawer) that becomes a centered
- * panel on desktop. Uses native `<dialog>` for focus management.
+ * panel on desktop. Implemented as a focusable modal panel (not native dialog)
+ * for reliable open/close across test environments.
  */
 export function Sheet({
   open,
@@ -23,45 +24,56 @@ export function Sheet({
   onClose,
   'aria-describedby': ariaDescribedBy,
 }: SheetProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const panelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) {
+    if (!open) {
       return
     }
+    const previous = document.activeElement as HTMLElement | null
+    panelRef.current?.focus()
 
-    if (open && !dialog.open) {
-      dialog.showModal()
-    } else if (!open && dialog.open) {
-      dialog.close()
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        onClose()
+      }
     }
-  }, [open])
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      previous?.focus?.()
+    }
+  }, [open, onClose])
+
+  if (!open) {
+    return null
+  }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className={styles.sheet}
-      aria-labelledby={titleId}
-      aria-describedby={ariaDescribedBy}
-      onClose={onClose}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-    >
-      <div className={styles.handle} aria-hidden="true" />
-      <div className={styles.header}>
-        <h2 id={titleId} className={styles.title}>
-          {title}
-        </h2>
-        <button type="button" className={styles.close} onClick={onClose} aria-label="Close sheet">
-          ×
-        </button>
+    <div className={styles.overlay} role="presentation" onClick={onClose}>
+      <div
+        ref={panelRef}
+        className={styles.sheet}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={ariaDescribedBy}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className={styles.handle} aria-hidden="true" />
+        <div className={styles.header}>
+          <h2 id={titleId} className={styles.title}>
+            {title}
+          </h2>
+          <button type="button" className={styles.close} onClick={onClose} aria-label="Close sheet">
+            ×
+          </button>
+        </div>
+        <div className={styles.body}>{children}</div>
+        {footer ? <div className={styles.footer}>{footer}</div> : null}
       </div>
-      <div className={styles.body}>{children}</div>
-      {footer ? <div className={styles.footer}>{footer}</div> : null}
-    </dialog>
+    </div>
   )
 }
