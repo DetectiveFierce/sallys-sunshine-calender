@@ -82,6 +82,29 @@ service cloud.firestore {
         : data.appointmentDetails == null;
     }
 
+    // Sunday dinner cooking/cleaning roles and dish note are optional extras.
+    function sundayDinnerDetailsValid(data) {
+      return data.type == 'sunday_dinner'
+        ? (
+            data.sundayDinnerDetails == null
+            || (
+              data.sundayDinnerDetails is map
+              && data.sundayDinnerDetails.keys().hasOnly([
+                'cookingNames',
+                'cleaningNames',
+                'cookingDish'
+              ])
+              && data.sundayDinnerDetails.cookingNames is list
+              && data.sundayDinnerDetails.cookingNames.size() <= 50
+              && data.sundayDinnerDetails.cleaningNames is list
+              && data.sundayDinnerDetails.cleaningNames.size() <= 50
+              && data.sundayDinnerDetails.cookingDish is string
+              && data.sundayDinnerDetails.cookingDish.size() <= 200
+            )
+          )
+        : data.sundayDinnerDetails == null;
+    }
+
     function coverageValid(data) {
       return data.coverage == null || (
         data.coverage is map
@@ -130,6 +153,7 @@ service cloud.firestore {
           'assignedMemberId',
           'attendeeNames',
           'appointmentDetails',
+          'sundayDinnerDetails',
           'notes',
           'coverage',
           'status',
@@ -148,6 +172,7 @@ service cloud.firestore {
         && (data.assignedMemberId == null || data.assignedMemberId is string)
         && attendeeNamesValid(data)
         && appointmentDetailsValid(data)
+        && sundayDinnerDetailsValid(data)
         && data.notes is string
         && data.notes.size() <= 4000
         && coverageValid(data)

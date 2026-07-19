@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getFamilyRoster, sanitizeAttendeeNames } from './familyRoster'
 
 describe('family roster', () => {
-  it('loads names from family-members.txt', () => {
+  it('loads names from the colocated family-members roster file', () => {
     const roster = getFamilyRoster()
     expect(roster.length).toBeGreaterThan(10)
     expect(roster).toContain('Aidan')

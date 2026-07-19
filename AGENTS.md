@@ -84,12 +84,13 @@ Organize code by feature. Keep feature-specific logic with the feature that owns
 ```text
 src/
 ├── app/
-├── config/
+├── config/          # calendar constants, auth constants, family roster
 ├── features/
+│   ├── admin/       # JSON export for administrators
 │   ├── auth/
-│   ├── calendar/
-│   ├── coverage/
-│   ├── events/
+│   ├── calendar/    # week/day/list views and event cards
+│   ├── coverage/    # substitute request/claim + banner
+│   ├── events/      # event model, forms, repository
 │   └── members/
 ├── shared/
 │   ├── components/
@@ -102,8 +103,9 @@ src/
 ### Placement Rules
 
 - Put page composition and routing in `src/app`.
-- Put calendar configuration in `src/config`.
+- Put calendar configuration and the family attendee roster in `src/config`.
 - Put code used by only one feature inside that feature.
+- Put coverage request, cancel, and claim persistence in `features/coverage`.
 - Put a component in `shared/components` only after it is genuinely reused.
 - Put Firebase calls in repositories or service modules, not in visual components.
 - Put date and timezone calculations in dedicated utilities.
@@ -361,6 +363,8 @@ pnpm emulators
 ```
 
 When adding or changing scripts, update the README and keep names predictable.
+
+Tooling configs (ESLint, Playwright, Vitest rules, TypeScript project refs) live in `tooling/`. Historical product docs live in `docs/`. Keep the repository root limited to entry points (`package.json`, `vite.config.ts`, `index.html`, `firebase.json`, `README.md`, `AGENTS.md`).
 
 Use Firebase emulators for development whenever a change writes data or depends on security rules. Avoid testing destructive workflows against production data.
 

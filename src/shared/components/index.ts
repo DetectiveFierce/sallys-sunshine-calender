@@ -1,5 +1,5 @@
+export { BrandMark, type BrandMarkProps } from './BrandMark'
 export { Button, type ButtonProps, type ButtonVariant } from './Button'
-export { Dialog, type DialogProps } from './Dialog'
 export { EmptyState, type EmptyStateProps } from './EmptyState'
 export { ErrorState, type ErrorStateProps } from './ErrorState'
 export { Field, FieldShell, type FieldProps, type FieldShellProps } from './Field'

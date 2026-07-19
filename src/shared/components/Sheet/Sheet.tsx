@@ -32,6 +32,8 @@ export function Sheet({
       return
     }
     const previous = document.activeElement as HTMLElement | null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     panelRef.current?.focus()
 
     function onKeyDown(event: KeyboardEvent) {
@@ -42,6 +44,7 @@ export function Sheet({
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
       previous?.focus?.()
     }
   }, [open, onClose])

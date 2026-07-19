@@ -30,6 +30,9 @@ export function defaultFormValues(options?: {
     attendeeNames: options?.attendeeNames ?? [],
     providerName: '',
     visitType: '',
+    cookingNames: [],
+    cleaningNames: [],
+    cookingDish: '',
     notes: '',
   }
 }

@@ -13,6 +13,7 @@ const base: CalendarEvent = {
   assignedMemberId: 'm1',
   attendeeNames: ['Aidan', 'Jim', 'Pat'],
   appointmentDetails: null,
+  sundayDinnerDetails: null,
   notes: 'Park after lunch',
   coverage: null,
   status: 'active',
@@ -25,17 +26,18 @@ const base: CalendarEvent = {
 const names = new Map([['m1', 'Aunt Sally']])
 
 describe('buildEventCardFields', () => {
-  it('only includes defined fields and lists all attendees', () => {
+  it('only includes defined fields and lists people once', () => {
     const fields = buildEventCardFields(base, names)
     const keys = fields.map((field) => field.key)
     expect(keys).toContain('title')
     expect(keys).toContain('time')
-    expect(keys).toContain('attendees')
+    expect(keys).toContain('people')
     expect(keys).toContain('location')
-    expect(keys).toContain('responsible')
     expect(keys).toContain('notes')
     expect(keys).not.toContain('appointment')
-    expect(fields.find((field) => field.key === 'attendees')?.text).toBe('Aidan, Jim, Pat')
+    expect(keys).not.toContain('attendees')
+    expect(keys).not.toContain('responsible')
+    expect(fields.find((field) => field.key === 'people')?.text).toBe('Aidan, Jim, Pat')
   })
 
   it('includes appointment details only when present', () => {
@@ -53,6 +55,28 @@ describe('buildEventCardFields', () => {
     expect(fields.find((field) => field.key === 'appointment')?.text).toContain('Dr. Lee')
   })
 
+  it('shows cooking, dish, and cleaning for sunday dinner', () => {
+    const fields = buildEventCardFields(
+      {
+        ...base,
+        type: 'sunday_dinner',
+        title: '',
+        attendeeNames: [],
+        location: null,
+        sundayDinnerDetails: {
+          cookingNames: ['Aidan'],
+          cleaningNames: ['Jim'],
+          cookingDish: 'Pot roast',
+        },
+      },
+      names,
+    )
+    expect(fields.find((field) => field.key === 'cooking')?.text).toBe('Cooking: Aidan')
+    expect(fields.find((field) => field.key === 'cookingDish')?.text).toBe('Pot roast')
+    expect(fields.find((field) => field.key === 'cleaning')?.text).toBe('Cleaning: Jim')
+    expect(fields.map((field) => field.key)).not.toContain('people')
+  })
+
   it('omits empty optional fields', () => {
     const fields = buildEventCardFields(
       {
@@ -66,9 +90,22 @@ describe('buildEventCardFields', () => {
     )
     const keys = fields.map((field) => field.key)
     expect(keys).not.toContain('location')
-    expect(keys).not.toContain('responsible')
-    expect(keys).not.toContain('attendees')
+    expect(keys).not.toContain('people')
     expect(keys).not.toContain('notes')
+  })
+
+  it('shows substitute needed when no roster people are listed', () => {
+    const fields = buildEventCardFields(
+      {
+        ...base,
+        attendeeNames: [],
+        assignedMemberId: 'm1',
+        coverage: null,
+      },
+      names,
+    )
+    expect(fields.map((field) => field.key)).not.toContain('people')
+    expect(fields.find((field) => field.key === 'coverage')?.text).toBe('Substitute needed')
   })
 })
 

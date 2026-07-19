@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { Member } from '@/features/members/member'
 import { Button, Field, Select } from '@/shared/components'
 import { formatInAppZone, getZonedParts, zonedDateTimeToUtc } from '@/shared/dates'
 import { AttendeePicker } from './AttendeePicker'
@@ -20,22 +19,23 @@ import styles from './EventForm.module.css'
 
 export type EventFormProps = {
   defaultValues: EventFormValues
-  members: Member[]
   submitLabel: string
   onSubmit: (values: EventFormValues) => Promise<void>
   onCancel: () => void
   overlapCandidates?: OverlapCandidate[]
   excludeEventId?: string | undefined
+  /** Notifies the parent when the form has unsaved edits (for sheet close confirmation). */
+  onDirtyChange?: ((dirty: boolean) => void) | undefined
 }
 
 export function EventForm({
   defaultValues,
-  members,
   submitLabel,
   onSubmit,
   onCancel,
   overlapCandidates = [],
   excludeEventId,
+  onDirtyChange,
 }: EventFormProps) {
   const {
     control,
@@ -44,7 +44,7 @@ export function EventForm({
     watch,
     setValue,
     getValues,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
     defaultValues,
@@ -55,11 +55,26 @@ export function EventForm({
   const endAt = watch('endAt')
   const assignedMemberId = watch('assignedMemberId')
   const attendeeNames = watch('attendeeNames')
+  const cookingNames = watch('cookingNames')
+  const cleaningNames = watch('cleaningNames')
+  const isSundayDinner = type === 'sunday_dinner'
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty)
+  }, [isDirty, onDirtyChange])
 
   useEffect(() => {
     if (type !== 'appointment') {
       setValue('providerName', '')
       setValue('visitType', '')
+    }
+    if (type !== 'sunday_dinner') {
+      setValue('cookingNames', [])
+      setValue('cleaningNames', [])
+      setValue('cookingDish', '')
+    } else {
+      // Sunday dinner uses Cooking / Cleaning instead of the generic people list.
+      setValue('attendeeNames', [])
     }
   }, [type, setValue])
 
@@ -78,6 +93,13 @@ export function EventForm({
     [overlapCandidates, startAt, endAt, assignedMemberId, excludeEventId],
   )
 
+  function handleCancel() {
+    if (isDirty && !window.confirm('Discard your changes? Your edits will be lost.')) {
+      return
+    }
+    onCancel()
+  }
+
   function setDate(dateValue: string) {
     const date = parseDateInput(dateValue)
     if (!date) {
@@ -86,9 +108,13 @@ export function EventForm({
     const startParts = getZonedParts(startAt)
     const endParts = getZonedParts(endAt)
     const nextStart = zonedDateTimeToUtc(date.year, date.month, date.day, startParts.hour, startParts.minute, 0)
-    const nextEnd = zonedDateTimeToUtc(date.year, date.month, date.day, endParts.hour, endParts.minute, 0)
-    setValue('startAt', nextStart, { shouldValidate: true })
-    setValue('endAt', nextEnd, { shouldValidate: true })
+    let nextEnd = zonedDateTimeToUtc(date.year, date.month, date.day, endParts.hour, endParts.minute, 0)
+    // Keep end after start when remapping to a new day with awkward times.
+    if (nextEnd.getTime() <= nextStart.getTime()) {
+      nextEnd = defaultEndAfter(nextStart)
+    }
+    setValue('startAt', nextStart, { shouldValidate: true, shouldDirty: true })
+    setValue('endAt', nextEnd, { shouldValidate: true, shouldDirty: true })
   }
 
   function setStartTime(timeValue: string) {
@@ -105,7 +131,11 @@ export function EventForm({
       time.minute,
       0,
     )
-    setValue('startAt', nextStart, { shouldValidate: true })
+    setValue('startAt', nextStart, { shouldValidate: true, shouldDirty: true })
+    // If start moves to or past end, nudge end forward so the form stays valid.
+    if (nextStart.getTime() >= endAt.getTime()) {
+      setValue('endAt', defaultEndAfter(nextStart), { shouldValidate: true, shouldDirty: true })
+    }
   }
 
   function setEndTime(timeValue: string) {
@@ -123,7 +153,7 @@ export function EventForm({
       time.minute,
       0,
     )
-    setValue('endAt', nextEnd, { shouldValidate: true })
+    setValue('endAt', nextEnd, { shouldValidate: true, shouldDirty: true })
   }
 
   return (
@@ -214,49 +244,69 @@ export function EventForm({
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="event-people-heading">
-        <h3 id="event-people-heading" className={styles.sectionTitle}>
-          People
-        </h3>
+      {isSundayDinner ? (
+        <section className={styles.section} aria-labelledby="event-sunday-dinner-heading">
+          <h3 id="event-sunday-dinner-heading" className={styles.sectionTitle}>
+            Sunday dinner
+          </h3>
 
-        <Controller
-          name="attendeeNames"
-          control={control}
-          render={({ field }) => (
-            <AttendeePicker
-              value={field.value}
-              onChange={field.onChange}
-              error={errors.attendeeNames?.message}
-              disabled={isSubmitting}
-            />
-          )}
-        />
-
-        {members.length > 1 ? (
           <Controller
-            name="assignedMemberId"
+            name="cookingNames"
             control={control}
             render={({ field }) => (
-              <Select
-                label="Responsible (coverage)"
-                options={[
-                  { value: '', label: 'Unassigned' },
-                  ...members.map((member) => ({ value: member.id, label: member.displayName })),
-                ]}
-                name={field.name}
-                value={field.value ?? ''}
-                onBlur={field.onBlur}
-                onChange={(event) => {
-                  const value = event.target.value
-                  field.onChange(value ? value : null)
-                }}
-                error={errors.assignedMemberId?.message}
-                hint="Who is on the hook if a substitute is needed."
+              <AttendeePicker
+                legend="Cooking"
+                hint="Who is cooking? Optional."
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.cookingNames?.message}
+                disabled={isSubmitting}
               />
             )}
           />
-        ) : null}
-      </section>
+
+          <Field
+            label="What are you cooking? (optional)"
+            {...register('cookingDish')}
+            error={errors.cookingDish?.message}
+            required={false}
+          />
+
+          <Controller
+            name="cleaningNames"
+            control={control}
+            render={({ field }) => (
+              <AttendeePicker
+                legend="Cleaning"
+                hint="Who is cleaning up? Optional."
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.cleaningNames?.message}
+                disabled={isSubmitting}
+              />
+            )}
+          />
+        </section>
+      ) : (
+        <section className={styles.section} aria-labelledby="event-people-heading">
+          <h3 id="event-people-heading" className={styles.sectionTitle}>
+            People
+          </h3>
+
+          <Controller
+            name="attendeeNames"
+            control={control}
+            render={({ field }) => (
+              <AttendeePicker
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.attendeeNames?.message}
+                disabled={isSubmitting}
+              />
+            )}
+          />
+        </section>
+      )}
 
       {type === 'appointment' ? (
         <section className={styles.section} aria-labelledby="event-appointment-heading">
@@ -298,14 +348,20 @@ export function EventForm({
         </p>
       ) : null}
 
-      {attendeeNames.length === 0 ? (
+      {!isSundayDinner && attendeeNames.length === 0 ? (
         <p className={styles.softHint} role="status">
-          Tip: pick who is going so the family can see attendance at a glance.
+          Tip: pick the people involved so the family can see who is on this event at a glance.
+        </p>
+      ) : null}
+
+      {isSundayDinner && cookingNames.length === 0 && cleaningNames.length === 0 ? (
+        <p className={styles.softHint} role="status">
+          Tip: pick who is cooking and cleaning so the family can see who is covering dinner.
         </p>
       ) : null}
 
       <div className={styles.actions}>
-        <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting}>
+        <Button type="button" variant="secondary" onClick={handleCancel} disabled={isSubmitting}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
@@ -345,4 +401,17 @@ function parseTimeInput(value: string): { hour: number; minute: number } | null 
     hour: Number(match[1]),
     minute: Number(match[2]),
   }
+}
+
+/** One hour later on the same local day, or the next 15-minute step near midnight. */
+function defaultEndAfter(start: Date): Date {
+  const parts = getZonedParts(start)
+  if (parts.hour < 23) {
+    return zonedDateTimeToUtc(parts.year, parts.month, parts.day, parts.hour + 1, parts.minute, 0)
+  }
+  if (parts.minute < 45) {
+    return zonedDateTimeToUtc(parts.year, parts.month, parts.day, 23, parts.minute + 15, 0)
+  }
+  // 23:45 — keep a 15-minute duration into the next calendar day (validation will flag it).
+  return new Date(start.getTime() + 15 * 60 * 1000)
 }

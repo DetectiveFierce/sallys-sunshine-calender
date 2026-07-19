@@ -22,6 +22,13 @@ export const appointmentDetailsSchema = z.object({
   visitType: z.string().trim().max(120),
 })
 
+/** Sunday dinner roles and dish — all optional, only valid on sunday_dinner. */
+export const sundayDinnerDetailsSchema = z.object({
+  cookingNames: z.array(z.string().min(1).max(80)).max(50),
+  cleaningNames: z.array(z.string().min(1).max(80)).max(50),
+  cookingDish: z.string().trim().max(200),
+})
+
 export const eventCoverageSchema = z
   .object({
     status: coverageStatusSchema,
@@ -69,6 +76,24 @@ function isAligned(date: Date): boolean {
   return parts.minute % TIME_INCREMENT_MINUTES === 0 && parts.second === 0
 }
 
+function refineRosterNames(
+  names: string[],
+  path: (string | number)[],
+  ctx: z.RefinementCtx,
+): void {
+  const allowed = new Set(getFamilyRoster())
+  for (const name of names) {
+    if (!allowed.has(name)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `"${name}" is not on the family list.`,
+        path,
+      })
+      break
+    }
+  }
+}
+
 export const calendarEventSchema = z
   .object({
     id: z.string().min(1),
@@ -80,6 +105,7 @@ export const calendarEventSchema = z
     assignedMemberId: z.string().min(1).nullable(),
     attendeeNames: z.array(z.string().min(1).max(80)).max(50),
     appointmentDetails: appointmentDetailsSchema.nullable(),
+    sundayDinnerDetails: sundayDinnerDetailsSchema.nullable(),
     notes: z.string().max(4000),
     coverage: eventCoverageSchema.nullable(),
     status: eventStatusSchema,
@@ -89,16 +115,14 @@ export const calendarEventSchema = z
     updatedAt: z.date(),
   })
   .superRefine((event, ctx) => {
-    const allowed = new Set(getFamilyRoster())
-    for (const name of event.attendeeNames) {
-      if (!allowed.has(name)) {
-        ctx.addIssue({
-          code: 'custom',
-          message: `"${name}" is not on the family list.`,
-          path: ['attendeeNames'],
-        })
-        break
-      }
+    refineRosterNames(event.attendeeNames, ['attendeeNames'], ctx)
+    if (event.sundayDinnerDetails) {
+      refineRosterNames(event.sundayDinnerDetails.cookingNames, ['sundayDinnerDetails', 'cookingNames'], ctx)
+      refineRosterNames(
+        event.sundayDinnerDetails.cleaningNames,
+        ['sundayDinnerDetails', 'cleaningNames'],
+        ctx,
+      )
     }
     if (event.endAt.getTime() <= event.startAt.getTime()) {
       ctx.addIssue({
@@ -135,6 +159,13 @@ export const calendarEventSchema = z
         path: ['appointmentDetails'],
       })
     }
+    if (event.type !== 'sunday_dinner' && event.sundayDinnerDetails !== null) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Only Sunday dinner events may include cooking and cleaning roles.',
+        path: ['sundayDinnerDetails'],
+      })
+    }
     if (event.status === 'cancelled' && event.coverage?.status === 'needed') {
       ctx.addIssue({
         code: 'custom',
@@ -157,6 +188,9 @@ export const eventFormSchema = z
     attendeeNames: z.array(z.string().min(1).max(80)).max(50),
     providerName: z.string().trim().max(120),
     visitType: z.string().trim().max(120),
+    cookingNames: z.array(z.string().min(1).max(80)).max(50),
+    cleaningNames: z.array(z.string().min(1).max(80)).max(50),
+    cookingDish: z.string().max(200),
     notes: z.string().max(4000),
   })
   .superRefine((form, ctx) => {
@@ -166,6 +200,22 @@ export const eventFormSchema = z
         code: 'custom',
         message: 'Choose people from the family list only.',
         path: ['attendeeNames'],
+      })
+    }
+    const cleanedCooking = sanitizeAttendeeNames(form.cookingNames)
+    if (cleanedCooking.length !== form.cookingNames.length) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Choose people from the family list only.',
+        path: ['cookingNames'],
+      })
+    }
+    const cleanedCleaning = sanitizeAttendeeNames(form.cleaningNames)
+    if (cleanedCleaning.length !== form.cleaningNames.length) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Choose people from the family list only.',
+        path: ['cleaningNames'],
       })
     }
     if (form.endAt.getTime() <= form.startAt.getTime()) {

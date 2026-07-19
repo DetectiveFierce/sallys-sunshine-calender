@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
-import {
-  subscribeActiveEventsInRange,
-  subscribeOpenCoverageEvents,
-} from '@/features/events/eventRepository'
 import type { CalendarEvent } from '@/features/events/event'
+import { subscribeActiveEventsInRange } from '@/features/events/eventRepository'
 import { getFirebaseClient } from '@/shared/firebase/config'
 
+/** Realtime active events whose start times fall in the visible range (with buffer). */
 export function useCalendarEvents(rangeStart: Date, rangeEnd: Date) {
   const rangeStartMs = rangeStart.getTime()
   const rangeEndMs = rangeEnd.getTime()
@@ -35,24 +33,4 @@ export function useCalendarEvents(rangeStart: Date, rangeEnd: Date) {
   }, [rangeStartMs, rangeEndMs])
 
   return { events, loading, error }
-}
-
-export function useOpenCoverageEvents() {
-  const [events, setEvents] = useState<CalendarEvent[]>([])
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    const { db } = getFirebaseClient()
-    const unsubscribe = subscribeOpenCoverageEvents(
-      db,
-      (next) => {
-        setEvents(next)
-        setError(null)
-      },
-      (err) => setError(err.message),
-    )
-    return unsubscribe
-  }, [])
-
-  return { events, error }
 }

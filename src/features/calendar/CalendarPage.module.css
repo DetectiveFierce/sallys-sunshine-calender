@@ -7,6 +7,47 @@
   margin-bottom: var(--space-4);
 }
 
+.viewToggle {
+  display: inline-flex;
+  padding: 0.15rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  gap: 0.15rem;
+}
+
+.viewToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: calc(var(--radius-md) - 0.1rem);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.viewToggleBtn:hover {
+  color: var(--color-text);
+}
+
+.viewToggleBtnActive {
+  background: var(--color-surface);
+  color: var(--color-primary-hover);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-sm);
+}
+
+.viewToggleBtn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .nav {
   display: flex;
   flex-wrap: wrap;
@@ -14,14 +55,43 @@
   align-items: center;
 }
 
+/* Week-level chrome is desktop-only; phones use the day strip + day controls. */
+.desktopNav {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .desktopNav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+}
+
 .rangeLabel {
   margin: 0;
   font-weight: var(--font-weight-semibold);
-  min-width: 10rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .rangeLabel {
+    min-width: 10rem;
+  }
 }
 
 .emptyWeek {
   margin-bottom: var(--space-5);
+}
+
+.actionError {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
 }
 
 .week {
@@ -30,6 +100,7 @@
 
 .day {
   display: block;
+  min-width: 0;
 }
 
 @media (min-width: 768px) {
@@ -46,8 +117,15 @@
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
   margin-bottom: var(--space-3);
   padding-bottom: var(--space-1);
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  /* Smooth snap when flicking across the week strip. */
+  scroll-snap-type: x proximity;
 }
 
 .mobileDayBtn {
@@ -59,10 +137,32 @@
   border-radius: var(--radius-md);
   background: var(--color-surface);
   cursor: pointer;
+  scroll-snap-align: start;
+  white-space: nowrap;
+}
+
+.mobileDayBtn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .mobileDayBtnActive {
   border-color: var(--color-primary);
   background: var(--color-sunshine-soft);
   font-weight: var(--font-weight-semibold);
+}
+
+.dayNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.dayHeading {
+  margin: 0;
+  width: 100%;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
 }

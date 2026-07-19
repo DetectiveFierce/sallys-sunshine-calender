@@ -5,14 +5,29 @@ import styles from './AttendeePicker.module.css'
 export type AttendeePickerProps = {
   value: string[]
   onChange: (names: string[]) => void
+  /** Fieldset legend / role title (default: People). */
+  legend?: string
+  /** Optional helper text under the legend. Pass null to hide. */
+  hint?: string | null
   error?: string | undefined
   disabled?: boolean
 }
 
+const DEFAULT_HINT =
+  'Select who is going. This is also who the family sees as involved if a substitute is needed.'
+
 /**
- * Multi-select list of family people who are going to an event.
+ * Multi-select list of family people involved in an event
+ * (attendance and day-to-day responsibility in one place).
  */
-export function AttendeePicker({ value, onChange, error, disabled = false }: AttendeePickerProps) {
+export function AttendeePicker({
+  value,
+  onChange,
+  legend = 'People',
+  hint = DEFAULT_HINT,
+  error,
+  disabled = false,
+}: AttendeePickerProps) {
   const roster = getFamilyRoster()
   const selected = new Set(value)
 
@@ -44,8 +59,8 @@ export function AttendeePicker({ value, onChange, error, disabled = false }: Att
 
   return (
     <fieldset className={styles.fieldset} disabled={disabled}>
-      <legend className={styles.legend}>Who is going?</legend>
-      <p className={styles.hint}>Select everyone attending this event.</p>
+      <legend className={styles.legend}>{legend}</legend>
+      {hint ? <p className={styles.hint}>{hint}</p> : null}
 
       <div className={styles.toolbar}>
         <button type="button" className={styles.toolButton} onClick={selectAll}>
@@ -59,7 +74,7 @@ export function AttendeePicker({ value, onChange, error, disabled = false }: Att
         </span>
       </div>
 
-      <div className={styles.grid} role="group" aria-label="Family members attending">
+      <div className={styles.grid} role="group" aria-label={legend}>
         {roster.map((name) => {
           const isOn = selected.has(name)
           return (

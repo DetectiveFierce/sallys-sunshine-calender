@@ -39,6 +39,7 @@ function serializeEvent(event: CalendarEvent) {
     assignedMemberId: event.assignedMemberId,
     attendeeNames: event.attendeeNames,
     appointmentDetails: event.appointmentDetails,
+    sundayDinnerDetails: event.sundayDinnerDetails,
     notes: event.notes,
     coverage: event.coverage
       ? {

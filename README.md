@@ -2,7 +2,7 @@
 
 A private, shared family calendar for coordinating visits, outings, appointments, Sunday dinner, cleanup, and other household events.
 
-This repository follows `PLAN.md` for the implementation roadmap and `AGENTS.md` for coding conventions.
+Coding conventions live in `AGENTS.md`. The historical product plan is in `docs/PLAN.md` (MVP complete — reference only).
 
 ## Stack
 
@@ -59,7 +59,7 @@ Firebase Auth still uses email under the hood (`user@kopps.family`) because Fire
 
 ### Environment variables
 
-Copy `.env.example` to `.env.local` and set Firebase web config values.
+Copy `.env.example` to `.env.local` for local development. For production builds, use a matching `.env.production` (gitignored) with the same `VITE_FIREBASE_*` keys and `VITE_USE_FIREBASE_EMULATORS=false`.
 
 | Variable | Purpose |
 |---|---|
@@ -166,19 +166,39 @@ Deploy requires a configured Firebase project and `firebase login`. This environ
 ```text
 src/
 ├── app/           # Shell, providers, routing, auth gate
-├── config/        # Calendar configuration constants
-├── features/      # auth, calendar, coverage, events, members, admin
-├── shared/        # components, dates, firebase, styles
-└── test/          # Test setup
+├── config/        # Calendar constants, family attendee roster
+├── features/
+│   ├── admin/     # Admin JSON export
+│   ├── auth/      # Sign-in, session, access denied
+│   ├── calendar/  # Week / day / list views, event cards
+│   ├── coverage/  # Substitute requests, claims, banner
+│   ├── events/    # Model, form, repository, details
+│   └── members/   # Member model and active-member hook
+├── shared/        # Reusable UI, dates, Firebase client, styles
+└── test/          # Vitest setup
 firebase/          # Rules, indexes, emulator data, rules tests
 e2e/               # Playwright critical-path tests
+scripts/           # Emulator seed script
+tooling/           # ESLint, Playwright, Vitest rules, TS project configs
+docs/              # Historical product plan
 ```
+
+### Where to change what
+
+| Task | Start here |
+|---|---|
+| Calendar layout / navigation | `src/features/calendar/` |
+| Create / edit / cancel events | `src/features/events/` |
+| Substitute request or claim | `src/features/coverage/` |
+| Family attendee names | `src/config/family-members.txt` |
+| Design tokens / shared UI | `src/shared/` |
+| Security rules | `firebase/firestore.rules` |
 
 ## Implementation status
 
-Phases 0–8 of `PLAN.md` are implemented for the MVP:
+The MVP described in `docs/PLAN.md` is complete:
 
-- Shared calendar (desktop week / mobile day), 24-hour timeline, zones, navigation
+- Shared calendar (desktop week / mobile day / list), 24-hour timeline, zones, navigation
 - Event CRUD, appointments, notes (details always; cards when space allows), soft cancel, duplicate, copy-to-next-Sunday
 - Coverage request/claim with first-claim-wins transactions and Security Rules
 - Admin JSON export and account/recovery documentation

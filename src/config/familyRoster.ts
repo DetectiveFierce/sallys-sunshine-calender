@@ -1,8 +1,8 @@
-import rosterSource from '../../family-members.txt?raw'
+import rosterSource from './family-members.txt?raw'
 
 /**
  * Family people who can be marked as attending an event.
- * Source of truth: /family-members.txt (one name per line).
+ * Source of truth: src/config/family-members.txt (one name per line).
  */
 export function getFamilyRoster(): string[] {
   return rosterSource

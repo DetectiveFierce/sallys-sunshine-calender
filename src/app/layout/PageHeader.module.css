@@ -34,6 +34,13 @@
   max-width: 40rem;
 }
 
+/* Description is secondary chrome; drop it on the narrowest phones to free space. */
+@media (max-width: 379px) {
+  .description {
+    display: none;
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

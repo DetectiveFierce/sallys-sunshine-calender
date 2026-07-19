@@ -14,6 +14,7 @@ const event: CalendarEvent = {
   assignedMemberId: 'm1',
   attendeeNames: ['Aidan', 'Jim'],
   appointmentDetails: null,
+  sundayDinnerDetails: null,
   notes: 'Secret medical detail',
   coverage: null,
   status: 'active',
@@ -24,7 +25,7 @@ const event: CalendarEvent = {
 }
 
 describe('EventCard', () => {
-  it('shows title, time, and attendees on a tall enough card', () => {
+  it('shows title, time, and people on a tall enough card', () => {
     render(
       <EventCard
         event={event}
@@ -35,10 +36,10 @@ describe('EventCard', () => {
     )
 
     expect(screen.getByText(/morning visit/i)).toBeInTheDocument()
-    expect(screen.getByTestId('event-card-attendees')).toHaveTextContent(/aidan, jim/i)
+    expect(screen.getByTestId('event-card-people')).toHaveTextContent(/aidan, jim/i)
   })
 
-  it('lists every attendee without a +N truncation', () => {
+  it('lists every person without a +N truncation', () => {
     render(
       <EventCard
         event={{
@@ -51,9 +52,9 @@ describe('EventCard', () => {
       />,
     )
 
-    const attendees = screen.getByTestId('event-card-attendees')
-    expect(attendees).toHaveTextContent('Aidan, Jim, Pat, Sam')
-    expect(attendees).not.toHaveTextContent(/\+\d/)
+    const people = screen.getByTestId('event-card-people')
+    expect(people).toHaveTextContent('Aidan, Jim, Pat, Sam')
+    expect(people).not.toHaveTextContent(/\+\d/)
   })
 
   it('omits notes when the card is too short to fit them without overlapping', () => {
@@ -127,6 +128,8 @@ describe('EventCard', () => {
     expect(tooltip).toHaveTextContent(/morning visit/i)
     expect(tooltip).toHaveTextContent(/sally's house/i)
     expect(tooltip).toHaveTextContent(/bring dessert/i)
+    expect(tooltip).toHaveTextContent(/People/)
+    expect(tooltip).toHaveTextContent(/aidan/i)
     expect(tooltip).not.toHaveTextContent(/Responsible/)
 
     fireEvent.mouseLeave(screen.getByRole('button'))

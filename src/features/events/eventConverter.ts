@@ -6,7 +6,13 @@ import type {
   Timestamp,
 } from 'firebase/firestore'
 import { sanitizeAttendeeNames } from '@/config/familyRoster'
-import type { CalendarEvent, CoverageStatus, EventStatus, EventType } from './event'
+import type {
+  CalendarEvent,
+  CoverageStatus,
+  EventStatus,
+  EventType,
+  SundayDinnerDetails,
+} from './event'
 import { calendarEventSchema } from './eventSchema'
 
 function toDate(value: unknown, field: string): Date {
@@ -39,6 +45,34 @@ function readAttendeeNames(value: unknown): string[] {
   return sanitizeAttendeeNames(names)
 }
 
+function readSundayDinnerDetails(value: unknown): SundayDinnerDetails | null {
+  if (value === null || value === undefined) {
+    return null
+  }
+  if (typeof value !== 'object') {
+    return null
+  }
+  const raw = value as Record<string, unknown>
+  return {
+    cookingNames: readAttendeeNames(raw.cookingNames),
+    cleaningNames: readAttendeeNames(raw.cleaningNames),
+    cookingDish: typeof raw.cookingDish === 'string' ? raw.cookingDish : '',
+  }
+}
+
+function writeSundayDinnerDetails(
+  details: SundayDinnerDetails | null,
+): DocumentData | null {
+  if (!details) {
+    return null
+  }
+  return {
+    cookingNames: sanitizeAttendeeNames(details.cookingNames),
+    cleaningNames: sanitizeAttendeeNames(details.cleaningNames),
+    cookingDish: details.cookingDish.trim(),
+  }
+}
+
 export const eventConverter: FirestoreDataConverter<CalendarEvent> = {
   toFirestore(event: CalendarEvent): DocumentData {
     return {
@@ -50,6 +84,7 @@ export const eventConverter: FirestoreDataConverter<CalendarEvent> = {
       assignedMemberId: event.assignedMemberId,
       attendeeNames: sanitizeAttendeeNames(event.attendeeNames),
       appointmentDetails: event.appointmentDetails,
+      sundayDinnerDetails: writeSundayDinnerDetails(event.sundayDinnerDetails),
       notes: event.notes,
       coverage: event.coverage
         ? {
@@ -82,6 +117,7 @@ export const eventConverter: FirestoreDataConverter<CalendarEvent> = {
       assignedMemberId: (data.assignedMemberId as string | null) ?? null,
       attendeeNames: readAttendeeNames(data.attendeeNames),
       appointmentDetails: (data.appointmentDetails as CalendarEvent['appointmentDetails']) ?? null,
+      sundayDinnerDetails: readSundayDinnerDetails(data.sundayDinnerDetails),
       notes: (data.notes as string) ?? '',
       coverage: coverageRaw
         ? {

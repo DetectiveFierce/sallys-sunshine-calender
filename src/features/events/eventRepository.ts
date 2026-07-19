@@ -15,8 +15,8 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore'
 import { sanitizeAttendeeNames } from '@/config/familyRoster'
-import { addZonedDays, getZonedParts } from '@/shared/dates'
-import type { CalendarEvent } from './event'
+import { addZonedDays } from '@/shared/dates'
+import type { CalendarEvent, SundayDinnerDetails } from './event'
 import { resolveEventTitle } from './event'
 import { eventConverter } from './eventConverter'
 import type { EventFormValues } from './eventSchema'
@@ -63,24 +63,6 @@ export function subscribeActiveEventsInRange(
   )
 }
 
-export function subscribeOpenCoverageEvents(
-  db: Firestore,
-  onChange: (events: CalendarEvent[]) => void,
-  onError: (error: Error) => void,
-): Unsubscribe {
-  const q = query(
-    eventsCollection(db),
-    where('status', '==', 'active'),
-    where('coverage.status', '==', 'needed'),
-    orderBy('coverage.requestedAt', 'asc'),
-  )
-  return onSnapshot(
-    q,
-    (snapshot) => onChange(snapshot.docs.map((document) => document.data())),
-    (error) => onError(error),
-  )
-}
-
 export async function getEventById(db: Firestore, eventId: string): Promise<CalendarEvent | null> {
   const snapshot = await getDoc(eventDoc(db, eventId))
   return snapshot.exists() ? snapshot.data() : null
@@ -102,6 +84,28 @@ function formToAppointmentDetails(values: EventFormValues) {
     return null
   }
   return { providerName, visitType }
+}
+
+function formToSundayDinnerDetails(values: EventFormValues): SundayDinnerDetails | null {
+  if (values.type !== 'sunday_dinner') {
+    return null
+  }
+  const cookingNames = sanitizeAttendeeNames(values.cookingNames ?? [])
+  const cleaningNames = sanitizeAttendeeNames(values.cleaningNames ?? [])
+  const cookingDish = (values.cookingDish ?? '').trim()
+  // Omit the block entirely when all optional fields are blank.
+  if (cookingNames.length === 0 && cleaningNames.length === 0 && !cookingDish) {
+    return null
+  }
+  return { cookingNames, cleaningNames, cookingDish }
+}
+
+/** Generic people list is unused for sunday dinner (roles live on sundayDinnerDetails). */
+function formAttendeeNames(values: EventFormValues): string[] {
+  if (values.type === 'sunday_dinner') {
+    return []
+  }
+  return sanitizeAttendeeNames(values.attendeeNames ?? [])
 }
 
 /**
@@ -126,8 +130,9 @@ function eventWritePayload(
     startAt: Timestamp.fromDate(values.startAt),
     endAt: Timestamp.fromDate(values.endAt),
     assignedMemberId: values.assignedMemberId,
-    attendeeNames: sanitizeAttendeeNames(values.attendeeNames ?? []),
+    attendeeNames: formAttendeeNames(values),
     appointmentDetails: formToAppointmentDetails(values),
+    sundayDinnerDetails: formToSundayDinnerDetails(values),
     notes: values.notes ?? '',
     coverage: meta.coverage
       ? {
@@ -186,8 +191,9 @@ export async function updateEvent(
     startAt: Timestamp.fromDate(values.startAt),
     endAt: Timestamp.fromDate(values.endAt),
     assignedMemberId: values.assignedMemberId,
-    attendeeNames: sanitizeAttendeeNames(values.attendeeNames ?? []),
+    attendeeNames: formAttendeeNames(values),
     appointmentDetails: formToAppointmentDetails(values),
+    sundayDinnerDetails: formToSundayDinnerDetails(values),
     notes: values.notes ?? '',
     lastUpdatedBy: actorId,
     updatedAt: Timestamp.now(),
@@ -231,133 +237,4 @@ export async function claimUnassignedEvent(
       updatedAt: new Date(),
     })
   })
-}
-
-export async function requestCoverage(
-  db: Firestore,
-  eventId: string,
-  actorId: string,
-  message: string,
-): Promise<void> {
-  await runTransaction(db, async (tx) => {
-    const ref = eventDoc(db, eventId)
-    const snap = await tx.get(ref)
-    if (!snap.exists()) {
-      throw new Error('Event not found.')
-    }
-    const event = snap.data()
-    if (event.status !== 'active') {
-      throw new Error('Cancelled events cannot request coverage.')
-    }
-    if (event.assignedMemberId !== actorId) {
-      throw new Error('Only the responsible member can request a substitute.')
-    }
-    if (event.coverage?.status === 'needed') {
-      throw new Error('A substitute request is already open.')
-    }
-    tx.update(ref, {
-      coverage: {
-        status: 'needed',
-        originalMemberId: actorId,
-        replacementMemberId: null,
-        requestedAt: new Date(),
-        coveredAt: null,
-        message: message.trim(),
-      },
-      lastUpdatedBy: actorId,
-      updatedAt: new Date(),
-    })
-  })
-}
-
-export async function cancelCoverageRequest(
-  db: Firestore,
-  eventId: string,
-  actorId: string,
-): Promise<void> {
-  await runTransaction(db, async (tx) => {
-    const ref = eventDoc(db, eventId)
-    const snap = await tx.get(ref)
-    if (!snap.exists()) {
-      throw new Error('Event not found.')
-    }
-    const event = snap.data()
-    if (event.coverage?.status !== 'needed') {
-      throw new Error('There is no open substitute request.')
-    }
-    if (event.coverage.originalMemberId !== actorId) {
-      throw new Error('Only the person who requested coverage can cancel it.')
-    }
-    tx.update(ref, {
-      coverage: null,
-      lastUpdatedBy: actorId,
-      updatedAt: new Date(),
-    })
-  })
-}
-
-/** First successful claim wins; Security Rules also enforce the transition. */
-export async function claimCoverage(db: Firestore, eventId: string, actorId: string): Promise<void> {
-  await runTransaction(db, async (tx) => {
-    const ref = eventDoc(db, eventId)
-    const snap = await tx.get(ref)
-    if (!snap.exists()) {
-      throw new Error('Event not found.')
-    }
-    const event = snap.data()
-    if (event.status !== 'active') {
-      throw new Error('This event is no longer active.')
-    }
-    if (event.coverage?.status !== 'needed') {
-      throw new Error('Someone already covered this, or the request was cancelled.')
-    }
-    if (event.coverage.originalMemberId === actorId) {
-      throw new Error('You cannot cover your own request.')
-    }
-    tx.update(ref, {
-      assignedMemberId: actorId,
-      coverage: {
-        status: 'covered',
-        originalMemberId: event.coverage.originalMemberId,
-        replacementMemberId: actorId,
-        requestedAt: event.coverage.requestedAt,
-        coveredAt: new Date(),
-        message: event.coverage.message,
-      },
-      lastUpdatedBy: actorId,
-      updatedAt: new Date(),
-    })
-  })
-}
-
-export function buildDuplicateFormValues(event: CalendarEvent): EventFormValues {
-  return {
-    type: event.type,
-    title: event.title,
-    location: event.location ?? '',
-    startAt: event.startAt,
-    endAt: event.endAt,
-    assignedMemberId: event.assignedMemberId,
-    attendeeNames: [...event.attendeeNames],
-    providerName: event.appointmentDetails?.providerName ?? '',
-    visitType: event.appointmentDetails?.visitType ?? '',
-    notes: event.notes,
-  }
-}
-
-/** Same local times on the next Sunday after the event's local day. */
-export function buildCopyToNextSundayValues(event: CalendarEvent): EventFormValues {
-  const base = buildDuplicateFormValues(event)
-  const parts = getZonedParts(event.startAt)
-  const localDate = new Date(parts.year, parts.month - 1, parts.day)
-  const dow = localDate.getDay()
-  const daysUntilNextSunday = dow === 0 ? 7 : 7 - dow
-  const durationMs = event.endAt.getTime() - event.startAt.getTime()
-  const newStart = addZonedDays(event.startAt, daysUntilNextSunday)
-  const newEnd = new Date(newStart.getTime() + durationMs)
-  return {
-    ...base,
-    startAt: newStart,
-    endAt: newEnd,
-  }
 }

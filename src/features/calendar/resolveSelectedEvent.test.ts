@@ -14,6 +14,7 @@ function event(id: string, title: string): CalendarEvent {
     assignedMemberId: 'm1',
     attendeeNames: [],
     appointmentDetails: null,
+    sundayDinnerDetails: null,
     notes: '',
     coverage: {
       status: 'needed',

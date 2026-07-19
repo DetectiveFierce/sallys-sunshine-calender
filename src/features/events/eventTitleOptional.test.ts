@@ -14,6 +14,9 @@ const values = {
   attendeeNames: [] as string[],
   providerName: '',
   visitType: '',
+  cookingNames: [] as string[],
+  cleaningNames: [] as string[],
+  cookingDish: '',
   notes: '',
 }
 

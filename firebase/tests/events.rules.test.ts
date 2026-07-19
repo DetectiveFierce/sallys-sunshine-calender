@@ -57,6 +57,7 @@ function eventData(overrides: Record<string, unknown> = {}) {
     assignedMemberId: MEMBER_UID,
     attendeeNames: ['Aidan'],
     appointmentDetails: null,
+    sundayDinnerDetails: null,
     notes: 'private',
     coverage: null,
     status: 'active',
@@ -164,6 +165,42 @@ describe('event security rules', () => {
       setDoc(
         doc(db, 'events', 'bare-appt'),
         eventData({ type: 'appointment', appointmentDetails: null }),
+      ),
+    )
+  })
+
+  it('allows sunday dinner with cooking and cleaning roles', async () => {
+    const db = testEnv.authenticatedContext(MEMBER_UID).firestore()
+    await assertSucceeds(
+      setDoc(
+        doc(db, 'events', 'sunday-dinner'),
+        eventData({
+          type: 'sunday_dinner',
+          title: 'Sunday dinner',
+          attendeeNames: [],
+          sundayDinnerDetails: {
+            cookingNames: ['Aidan'],
+            cleaningNames: ['Jim'],
+            cookingDish: 'Lasagna',
+          },
+        }),
+      ),
+    )
+  })
+
+  it('rejects cooking/cleaning details on non-sunday-dinner events', async () => {
+    const db = testEnv.authenticatedContext(MEMBER_UID).firestore()
+    await assertFails(
+      setDoc(
+        doc(db, 'events', 'bad-dinner'),
+        eventData({
+          type: 'visit',
+          sundayDinnerDetails: {
+            cookingNames: ['Aidan'],
+            cleaningNames: [],
+            cookingDish: '',
+          },
+        }),
       ),
     )
   })

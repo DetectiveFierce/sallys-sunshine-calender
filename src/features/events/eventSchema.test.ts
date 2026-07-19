@@ -12,6 +12,7 @@ const baseEvent = {
   assignedMemberId: 'm1',
   attendeeNames: ['Aidan'],
   appointmentDetails: null,
+  sundayDinnerDetails: null,
   notes: 'private note',
   coverage: null,
   status: 'active' as const,
@@ -45,6 +46,39 @@ describe('calendarEventSchema', () => {
       ...baseEvent,
       type: 'visit',
       appointmentDetails: { providerName: 'Dr. Lee', visitType: 'Checkup' },
+    })
+    expect(extra.success).toBe(false)
+  })
+
+  it('allows sunday dinner cooking/cleaning details; only sunday dinner may include them', () => {
+    const dinner = calendarEventSchema.safeParse({
+      ...baseEvent,
+      type: 'sunday_dinner',
+      attendeeNames: [],
+      sundayDinnerDetails: {
+        cookingNames: ['Aidan'],
+        cleaningNames: ['Jim'],
+        cookingDish: 'Roast chicken',
+      },
+    })
+    expect(dinner.success).toBe(true)
+
+    const bare = calendarEventSchema.safeParse({
+      ...baseEvent,
+      type: 'sunday_dinner',
+      attendeeNames: [],
+      sundayDinnerDetails: null,
+    })
+    expect(bare.success).toBe(true)
+
+    const extra = calendarEventSchema.safeParse({
+      ...baseEvent,
+      type: 'visit',
+      sundayDinnerDetails: {
+        cookingNames: ['Aidan'],
+        cleaningNames: [],
+        cookingDish: '',
+      },
     })
     expect(extra.success).toBe(false)
   })
@@ -114,6 +148,9 @@ describe('eventFormSchema', () => {
       attendeeNames: [],
       providerName: '',
       visitType: '',
+      cookingNames: [],
+      cleaningNames: [],
+      cookingDish: '',
       notes: '',
     })
     expect(result.success).toBe(true)
@@ -130,6 +167,9 @@ describe('eventFormSchema', () => {
       attendeeNames: [],
       providerName: '',
       visitType: '',
+      cookingNames: [],
+      cleaningNames: [],
+      cookingDish: '',
       notes: '',
     })
     expect(outing.success).toBe(true)
@@ -144,9 +184,48 @@ describe('eventFormSchema', () => {
       attendeeNames: ['Aidan'],
       providerName: '',
       visitType: '',
+      cookingNames: [],
+      cleaningNames: [],
+      cookingDish: '',
       notes: 'n',
     })
     expect(appt.success).toBe(true)
+  })
+
+  it('allows optional sunday dinner cooking and cleaning fields', () => {
+    const empty = eventFormSchema.safeParse({
+      type: 'sunday_dinner',
+      title: '',
+      location: '',
+      startAt: baseEvent.startAt,
+      endAt: baseEvent.endAt,
+      assignedMemberId: null,
+      attendeeNames: [],
+      providerName: '',
+      visitType: '',
+      cookingNames: [],
+      cleaningNames: [],
+      cookingDish: '',
+      notes: '',
+    })
+    expect(empty.success).toBe(true)
+
+    const filled = eventFormSchema.safeParse({
+      type: 'sunday_dinner',
+      title: '',
+      location: '',
+      startAt: baseEvent.startAt,
+      endAt: baseEvent.endAt,
+      assignedMemberId: null,
+      attendeeNames: [],
+      providerName: '',
+      visitType: '',
+      cookingNames: ['Aidan'],
+      cleaningNames: ['Jim'],
+      cookingDish: 'Lasagna',
+      notes: '',
+    })
+    expect(filled.success).toBe(true)
   })
 
   it('rejects multi-day form ranges', () => {
@@ -160,6 +239,9 @@ describe('eventFormSchema', () => {
       attendeeNames: [],
       providerName: '',
       visitType: '',
+      cookingNames: [],
+      cleaningNames: [],
+      cookingDish: '',
       notes: '',
     })
     expect(multiDay.success).toBe(false)

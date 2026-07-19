@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { zonedDateTimeToUtc, getZonedParts, formatZonedDateKey } from '@/shared/dates'
 import type { CalendarEvent } from './event'
-import { buildCopyToNextSundayValues, buildDuplicateFormValues } from './eventRepository'
+import { buildCopyToNextSundayValues, buildDuplicateFormValues } from './eventActions'
 
 const event: CalendarEvent = {
   id: 'e1',
@@ -11,8 +11,13 @@ const event: CalendarEvent = {
   startAt: zonedDateTimeToUtc(2026, 4, 12, 17, 0, 0), // Sunday
   endAt: zonedDateTimeToUtc(2026, 4, 12, 19, 0, 0),
   assignedMemberId: 'm1',
-  attendeeNames: ['Aidan', 'Jim'],
+  attendeeNames: [],
   appointmentDetails: null,
+  sundayDinnerDetails: {
+    cookingNames: ['Aidan'],
+    cleaningNames: ['Jim'],
+    cookingDish: 'Lasagna',
+  },
   notes: 'bring salad',
   coverage: null,
   status: 'active',
@@ -23,11 +28,14 @@ const event: CalendarEvent = {
 }
 
 describe('duplicate and copy-to-next-Sunday', () => {
-  it('duplicates form values including notes', () => {
+  it('duplicates form values including notes and sunday dinner roles', () => {
     const values = buildDuplicateFormValues(event)
     expect(values.title).toBe('Dinner')
     expect(values.notes).toBe('bring salad')
     expect(values.location).toBe('Kitchen')
+    expect(values.cookingNames).toEqual(['Aidan'])
+    expect(values.cleaningNames).toEqual(['Jim'])
+    expect(values.cookingDish).toBe('Lasagna')
   })
 
   it('shifts to the following Sunday keeping local times', () => {

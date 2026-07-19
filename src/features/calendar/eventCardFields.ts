@@ -1,5 +1,10 @@
 import type { CalendarEvent } from '@/features/events/event'
-import { displayEventTitle, eventTypeLabel, formatAttendeeSummary } from '@/features/events/event'
+import {
+  coverageNeededLabel,
+  displayEventTitle,
+  eventTypeLabel,
+  formatEventPeople,
+} from '@/features/events/event'
 import { formatZonedTime } from '@/shared/dates'
 
 /** Vertical padding inside the card (top + bottom), roughly matching CSS. */
@@ -15,9 +20,11 @@ export type EventCardFieldKey =
   | 'type'
   | 'title'
   | 'time'
-  | 'attendees'
+  | 'people'
+  | 'cooking'
+  | 'cleaning'
+  | 'cookingDish'
   | 'location'
-  | 'responsible'
   | 'appointment'
   | 'coverage'
   | 'notes'
@@ -61,23 +68,44 @@ export function buildEventCardFields(
     role: 'time',
   })
 
-  if (event.attendeeNames.length > 0) {
+  if (event.type === 'sunday_dinner') {
+    const details = event.sundayDinnerDetails
+    if (details && details.cookingNames.length > 0) {
+      fields.push({
+        key: 'cooking',
+        text: `Cooking: ${details.cookingNames.join(', ')}`,
+        role: 'body',
+        testId: 'event-card-cooking',
+      })
+    }
+    if (details?.cookingDish.trim()) {
+      fields.push({
+        key: 'cookingDish',
+        text: details.cookingDish.trim(),
+        role: 'body',
+        testId: 'event-card-cooking-dish',
+      })
+    }
+    if (details && details.cleaningNames.length > 0) {
+      fields.push({
+        key: 'cleaning',
+        text: `Cleaning: ${details.cleaningNames.join(', ')}`,
+        role: 'body',
+        testId: 'event-card-cleaning',
+      })
+    }
+  } else if (event.attendeeNames.length > 0) {
     fields.push({
-      key: 'attendees',
-      text: formatAttendeeSummary(event.attendeeNames),
+      key: 'people',
+      text: formatEventPeople(event, memberNames),
       role: 'body',
-      testId: 'event-card-attendees',
+      testId: 'event-card-people',
     })
   }
 
   const location = event.location?.trim()
   if (location) {
     fields.push({ key: 'location', text: location, role: 'body' })
-  }
-
-  if (event.assignedMemberId) {
-    const name = memberNames.get(event.assignedMemberId) ?? 'Family member'
-    fields.push({ key: 'responsible', text: name, role: 'body' })
   }
 
   if (event.type === 'appointment' && event.appointmentDetails) {
@@ -89,8 +117,9 @@ export function buildEventCardFields(
     }
   }
 
-  if (event.coverage?.status === 'needed') {
-    fields.push({ key: 'coverage', text: 'Substitute needed', role: 'coverage' })
+  const neededLabel = coverageNeededLabel(event)
+  if (neededLabel) {
+    fields.push({ key: 'coverage', text: neededLabel, role: 'coverage' })
   } else if (event.coverage?.status === 'covered') {
     const original =
       memberNames.get(event.coverage.originalMemberId) ?? 'family member'
@@ -149,7 +178,6 @@ export function packEventCardFields(
     if (used + gap + h > budget && packed.length < 2) {
       // Extremely short card: still show what we can one row at a time.
       packed.push(field)
-      used += gap + h
       break
     }
     packed.push(field)

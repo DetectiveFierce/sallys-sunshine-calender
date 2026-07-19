@@ -1,7 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CalendarEvent } from '@/features/events/event'
-import { displayEventTitle, eventTypeLabel } from '@/features/events/event'
+import {
+  coverageNeededLabel,
+  displayEventTitle,
+  eventTypeLabel,
+  formatEventPeople,
+} from '@/features/events/event'
 import { formatZonedDayHeading, formatZonedTime } from '@/shared/dates'
 import { classNames } from '@/shared/styles/classNames'
 import styles from './EventHoverTooltip.module.css'
@@ -49,16 +54,18 @@ export function EventHoverTooltip({ event, memberNames, cursor }: EventHoverTool
     setPosition({ left, top })
   }, [cursor.x, cursor.y, event.id])
 
-  const coverageLabel =
-    event.coverage?.status === 'needed'
+  const neededLabel = coverageNeededLabel(event)
+  const coverageLabel = neededLabel
+    ? event.coverage?.status === 'needed'
       ? `Substitute needed (requested by ${
           memberNames.get(event.coverage.originalMemberId) ?? 'family member'
         })`
-      : event.coverage?.status === 'covered'
-        ? `${memberNames.get(event.coverage.replacementMemberId ?? '') ?? 'Family member'} covering for ${
-            memberNames.get(event.coverage.originalMemberId) ?? 'family member'
-          }`
-        : null
+      : 'Substitute needed — no one is listed yet'
+    : event.coverage?.status === 'covered'
+      ? `${memberNames.get(event.coverage.replacementMemberId ?? '') ?? 'Family member'} covering for ${
+          memberNames.get(event.coverage.originalMemberId) ?? 'family member'
+        }`
+      : null
 
   return createPortal(
     <div
@@ -76,12 +83,33 @@ export function EventHoverTooltip({ event, memberNames, cursor }: EventHoverTool
       </p>
 
       <dl className={styles.list}>
-        <div>
-          <dt>Who is going</dt>
-          <dd>
-            {event.attendeeNames.length > 0 ? event.attendeeNames.join(', ') : 'No one listed yet'}
-          </dd>
-        </div>
+        {event.type === 'sunday_dinner' ? (
+          <>
+            {event.sundayDinnerDetails && event.sundayDinnerDetails.cookingNames.length > 0 ? (
+              <div>
+                <dt>Cooking</dt>
+                <dd>{event.sundayDinnerDetails.cookingNames.join(', ')}</dd>
+              </div>
+            ) : null}
+            {event.sundayDinnerDetails?.cookingDish.trim() ? (
+              <div>
+                <dt>What are you cooking?</dt>
+                <dd>{event.sundayDinnerDetails.cookingDish.trim()}</dd>
+              </div>
+            ) : null}
+            {event.sundayDinnerDetails && event.sundayDinnerDetails.cleaningNames.length > 0 ? (
+              <div>
+                <dt>Cleaning</dt>
+                <dd>{event.sundayDinnerDetails.cleaningNames.join(', ')}</dd>
+              </div>
+            ) : null}
+          </>
+        ) : event.attendeeNames.length > 0 ? (
+          <div>
+            <dt>People</dt>
+            <dd>{formatEventPeople(event, memberNames)}</dd>
+          </div>
+        ) : null}
         {event.location ? (
           <div>
             <dt>Location</dt>
@@ -111,7 +139,7 @@ export function EventHoverTooltip({ event, memberNames, cursor }: EventHoverTool
             <dt>Coverage</dt>
             <dd
               className={
-                event.coverage?.status === 'needed' ? styles.coverageNeeded : styles.coverageCovered
+                neededLabel ? styles.coverageNeeded : styles.coverageCovered
               }
             >
               {coverageLabel}

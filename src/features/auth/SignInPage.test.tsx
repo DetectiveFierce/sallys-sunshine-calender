@@ -26,12 +26,15 @@ describe('SignInPage', () => {
   })
 
   it('renders username and password fields without a registration path', () => {
-    render(<SignInPage />)
+    const { container } = render(<SignInPage />)
 
     expect(screen.getByRole('heading', { name: /sally's sunshine calendar/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/username/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument()
+    // Same sunshine brand mark used in the app header (sun SVG, not text initials).
+    expect(container.querySelector('svg')).toBeInTheDocument()
+    expect(screen.queryByText(/^SS$/)).not.toBeInTheDocument()
     expect(
       screen.queryByRole('link', { name: /sign up|register|create account/i }),
     ).not.toBeInTheDocument()

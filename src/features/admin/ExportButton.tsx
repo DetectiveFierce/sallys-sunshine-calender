@@ -3,26 +3,30 @@ import { useAuth } from '@/features/auth/useAuth'
 import { Button } from '@/shared/components'
 import { getFirebaseClient } from '@/shared/firebase/config'
 import { exportAndDownload } from './exportData'
+import styles from './ExportButton.module.css'
 
 export function ExportButton() {
   const { member } = useAuth()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
 
   if (!member || member.role !== 'admin') {
     return null
   }
 
   return (
-    <div>
+    <div className={styles.root}>
       <Button
         type="button"
         variant="secondary"
         disabled={busy}
+        aria-label={busy ? 'Exporting calendar data' : 'Export calendar data'}
         onClick={() => {
           void (async () => {
             setBusy(true)
             setMessage(null)
+            setFailed(false)
             try {
               if (!window.confirm('Download a JSON backup of members and events?')) {
                 return
@@ -31,6 +35,7 @@ export function ExportButton() {
               const filename = await exportAndDownload(db)
               setMessage(`Downloaded ${filename}`)
             } catch (error) {
+              setFailed(true)
               setMessage(
                 error instanceof Error
                   ? error.message
@@ -42,10 +47,11 @@ export function ExportButton() {
           })()
         }}
       >
-        {busy ? 'Exporting…' : 'Export data'}
+        {/* Short label keeps the sticky header usable on narrow phones. */}
+        {busy ? 'Exporting…' : 'Export'}
       </Button>
       {message ? (
-        <p role="status" style={{ margin: '0.5rem 0 0', fontSize: '0.875rem' }}>
+        <p className={failed ? styles.error : styles.status} role="status">
           {message}
         </p>
       ) : null}

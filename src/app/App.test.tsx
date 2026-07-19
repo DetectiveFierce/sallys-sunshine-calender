@@ -36,7 +36,8 @@ describe('application shell', () => {
     expect(
       screen.getByRole('link', { name: /sally's sunshine calendar home/i }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: /primary/i })).toBeInTheDocument()
+    // Primary nav stays in the DOM for desktop; CSS hides it on phone widths (jsdom default).
+    expect(document.querySelector('nav[aria-label="Primary"]')).not.toBeNull()
     expect(screen.getByText(/calendar body/i)).toBeInTheDocument()
   })
 })

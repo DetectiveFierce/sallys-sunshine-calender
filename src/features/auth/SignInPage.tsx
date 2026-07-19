@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Button, Field } from '@/shared/components'
+import { BrandMark, Button, Field } from '@/shared/components'
 import { useAuth } from './useAuth'
 import styles from './SignInPage.module.css'
 
@@ -27,9 +27,7 @@ export function SignInPage() {
     <div className={styles.page}>
       <section className={styles.card} aria-labelledby="sign-in-title">
         <div className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true">
-            SS
-          </span>
+          <BrandMark size="lg" />
           <h1 id="sign-in-title" className={styles.title}>
             Sally&apos;s Sunshine Calendar
           </h1>

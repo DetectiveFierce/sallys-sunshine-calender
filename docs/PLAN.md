@@ -1,5 +1,7 @@
 # Sally's Sunshine Calendar — Implementation Plan
 
+> **Status (2026):** MVP complete. This document is retained as the original product and architecture reference. Day-to-day conventions live in `AGENTS.md` (repo root); setup and operations live in `README.md`. Tooling configs live in `tooling/`. Do not treat unchecked boxes below as open work unless you intentionally reopen a phase.
+
 ## 1. Project Summary
 
 Sally's Sunshine Calendar is a private, shared family calendar for coordinating visits, outings, appointments, Sunday dinner responsibilities, cleanup, and other events.
@@ -476,8 +478,9 @@ sallys-sunshine-calendar/
 │   └── emulator-data/
 ├── e2e/
 ├── AGENTS.md
-├── PLAN.md
 ├── README.md
+├── docs/PLAN.md
+├── tooling/          # ESLint, Playwright, Vitest rules, TS configs
 ├── firebase.json
 ├── package.json
 ├── tsconfig.json
